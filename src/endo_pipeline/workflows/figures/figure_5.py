@@ -5,15 +5,15 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     """
     **Figure 5**. Analysis of the shear stress switch experiments
 
-    #main-figure #perturbation
+    #main-figure #shear-stress-switch
 
-    | Panel | Description                                                            | Notes                                  |
-    | ----- | ---------------------------------------------------------------------- | -------------------------------------- |
-    | A     | Example images from each flow switch regime                            |  Currently implemented as placeholder  |
-    | B     | Summary plot for "min to max" shear stress switch replicates           |                                        |
-    | C     | Summary plot for "max to min" shear stress switch replicates           |                                        |
-    | D     | Summary plot for "min to high" shear stress switch replicates          |                                        |
-    | E     | Summary plot for "max to medium" shear stress switch replicates        |                                        |
+    | Panel | Description                                                            |
+    | ----- | ---------------------------------------------------------------------- |
+    | A     | Example images from each flow switch regime                            |
+    | B     | Summary plot for "min to max" shear stress switch replicates           |
+    | C     | Summary plot for "max to min" shear stress switch replicates           |
+    | D     | Summary plot for "min to high" shear stress switch replicates          |
+    | E     | Summary plot for "max to medium" shear stress switch replicates        |
 
     ## Example usage
 
@@ -68,7 +68,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     output_path = get_output_path(__file__)
 
-    placeholders = parse_placeholder_panels(include_panels, ["B", "C", "D", "E"])
+    placeholders = parse_placeholder_panels(include_panels, ["A", "B", "C", "D", "E"])
 
     # Example images will go here once implemented (panel A)
 

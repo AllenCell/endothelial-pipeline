@@ -3,7 +3,7 @@ from endo_pipeline.cli import UniqueStrList
 
 def main(include_panels: UniqueStrList | None = None) -> None:
     """
-    **Figure 5**. Genetic perturbation of VE-cadherin selectively disrupts features
+    **Figure 6**. Genetic perturbation of VE-cadherin selectively disrupts features
     of cell state under 6 dyn/cm² shear stress
 
     #main-figure #perturbation
@@ -20,7 +20,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     To run the figure workflow:
 
     ```bash
-    uv run endopipe figure-5
+    uv run endopipe figure-6
     ```
 
     ## Figure panels
