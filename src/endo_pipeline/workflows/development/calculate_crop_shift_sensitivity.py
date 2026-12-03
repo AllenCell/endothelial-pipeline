@@ -14,21 +14,17 @@ def main(
 
     #diffae #pca #gpu #test-ready
 
-    For interior grid crops, the workflow re-encodes the crop after shifting it
-    by each shift distance in +x, -x, +y, and -y on the same preprocessed field
-    of view, using the same in-focus Z planes as production. It projects each latent vector onto the PCA used by the pipeline
-    and compares the PCs to those of the unshifted crop. As references, it also
-    compares the same crop in the next frame and the adjacent grid crop (one
-    crop width in +x).
+    For each grid crop away from the image edge, the workflow re-encodes the
+    crop after shifting it by each shift distance in +x, -x, +y, and -y on the
+    same preprocessed field of view. It projects each latent vector onto the PCA
+    used by the pipeline and compares the PCs to those of the unshifted crop. As
+    references, it also compares the same crop in the next frame and the
+    adjacent grid crops (one crop width away in each direction). Changes are
+    reported as a percent of each PC's standard deviation over the PCA fit data.
 
-    Changes are reported as a percent of each PC's standard deviation and 1-99
-    percentile range over the data used to fit the PCA. As a check that crops
-    are preprocessed the same way as in production, the re-encoded unshifted
-    crops are compared to the stored grid-based latent vectors.
-
-    For each dataset, the workflow selects positions and timepoints that have a
-    next frame, loads and preprocesses both frames, builds the crops, and
-    encodes and projects them.
+    For each dataset, the workflow selects positions and an early, a middle, and
+    a late timepoint that have a next frame, loads and preprocesses both frames,
+    builds the crops, and encodes and projects them.
 
     ## Example usage
 
@@ -70,6 +66,7 @@ def main(
     import logging
     from typing import cast
 
+    import numpy as np
     import pandas as pd
     from omegaconf import DictConfig
 
@@ -77,14 +74,12 @@ def main(
     from endo_pipeline.configs import get_datasets_in_collection, load_dataset_config
     from endo_pipeline.io import get_output_path, load_dataframe, load_image, load_model
     from endo_pipeline.io.load_models import instantiate_model_target_class
-    from endo_pipeline.library.analyze.pca import build_pca_input_dataframe, fit_pca
+    from endo_pipeline.library.analyze.pca import fit_pca
     from endo_pipeline.library.model.crop_shift_sensitivity import (
         build_shifted_crops,
         calculate_crop_shift_deltas,
-        calculate_pc_scales,
-        compare_to_stored_latents,
+        calculate_similarity_to_stored_latents,
         encode_and_project_crops,
-        get_interior_crop_starts,
         select_crop_shift_timepoints,
         summarize_crop_shift_deltas,
         transform_conditioning_image,
@@ -142,13 +137,10 @@ def main(
     model = instantiate_model_target_class(model_)
     crop_size = model_config.model.image_shape[-1]
 
-    # Fit PCA on the same reference data as the pipeline, and get PC scales
+    # Fit PCA on the same reference data as the pipeline
     feature_manifest_name = f"{model_manifest_name}_{run_name}_grid_based"
-    pca_input_dataframe = build_pca_input_dataframe(dataframe_manifest_name=feature_manifest_name)
-    pca = fit_pca(pca_input_dataframe=pca_input_dataframe)
-    pc_scales = calculate_pc_scales(pca, pca_input_dataframe, num_pcs)
-    del pca_input_dataframe
-    logger.info("PC scales over PCA fit data:\n%s", pc_scales)
+    pca = fit_pca(dataframe_manifest_name=feature_manifest_name)
+    pc_sds = np.sqrt(pca.explained_variance_[:num_pcs])
 
     filtered_manifest = load_dataframe_manifest(GRID_BASED_FEATURES_FILTERED_MANIFEST_NAME)
     feature_manifest = load_dataframe_manifest(feature_manifest_name)
@@ -160,7 +152,7 @@ def main(
     ]
 
     all_crop_pcs = []
-    all_validation = []
+    min_cosine_similarity = 1.0
 
     for dataset_name in dataset_names:
         if dataset_name not in filtered_manifest.locations:
@@ -179,7 +171,9 @@ def main(
             [*key_columns, *DIFFAE_FEATURE_COLUMN_NAMES]
         ].compute()
 
-        starts_y, starts_x = get_interior_crop_starts(filtered_dataframe)
+        crop_starts = filtered_dataframe[
+            [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]
+        ].drop_duplicates()
         selected = select_crop_shift_timepoints(
             filtered_dataframe, num_positions, timepoint_quantiles
         )
@@ -204,7 +198,7 @@ def main(
                     for t in (timepoint, timepoint + 1)
                 ]
                 crops, crop_metadata = build_shifted_crops(
-                    images[0], images[1], starts_y, starts_x, crop_size, shift_distances
+                    images[0], images[1], crop_starts, crop_size, shift_distances
                 )
                 latents, pcs = encode_and_project_crops(model, pca, crops, num_pcs, NUM_GPUS)
 
@@ -224,8 +218,8 @@ def main(
                     (feature_dataframe[Column.POSITION] == position)
                     & (feature_dataframe[Column.TIMEPOINT] == timepoint)
                 ]
-                validation = compare_to_stored_latents(latents, crop_metadata, stored)
-                all_validation.append(validation.assign(**identifiers))
+                similarity = calculate_similarity_to_stored_latents(latents, crop_metadata, stored)
+                min_cosine_similarity = min(min_cosine_similarity, similarity.min())
 
                 logger.info(
                     "Encoded %d crops for [ %s ] position %d timepoint %d",
@@ -239,27 +233,20 @@ def main(
         logger.warning("No crops were encoded. Exiting.")
         return
 
+    # Unshifted crops should match the stored latents if preprocessing matches production
+    logger.info("Minimum cosine similarity to stored latents: %.6f", min_cosine_similarity)
+    if min_cosine_similarity < 0.999:
+        logger.warning("Re-encoded crops differ from stored latents. Check preprocessing.")
+
     crop_pcs = pd.concat(all_crop_pcs, ignore_index=True)
-    validation = pd.concat(all_validation, ignore_index=True)
-    deltas = calculate_crop_shift_deltas(crop_pcs, pc_scales)
+    deltas = calculate_crop_shift_deltas(crop_pcs, pc_columns, pc_sds)
     summary = summarize_crop_shift_deltas(deltas, pc_columns)
 
-    min_cosine_similarity = validation["cosine_similarity"].min()
-    if min_cosine_similarity < 0.999:
-        logger.warning(
-            "Re-encoded crops differ from stored latent vectors (minimum cosine "
-            "similarity %.6f). Check that preprocessing matches production.",
-            min_cosine_similarity,
-        )
-
-    pc_scales.to_csv(output_path / "pc_scales.csv", index=False)
-    validation.to_csv(output_path / "stored_latent_validation.csv", index=False)
     crop_pcs.to_parquet(output_path / "crop_pcs.parquet")
     deltas.to_parquet(output_path / "crop_shift_deltas.parquet")
     summary.to_csv(output_path / "crop_shift_summary.csv", index=False)
     plot_crop_shift_sensitivity(deltas, pc_columns, output_path)
 
-    print(f"Minimum cosine similarity to stored latent vectors: {min_cosine_similarity:.6f}")
     print(summary.round(2).to_string(index=False))
 
 

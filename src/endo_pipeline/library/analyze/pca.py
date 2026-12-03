@@ -98,7 +98,6 @@ def fit_pca(
     dataset_collection_name: str = DEFAULT_PCA_DATASET_COLLECTION_NAME,
     dataframe_manifest_name: str | None = None,
     num_pcs: int = NUM_LATENT_FEATURES,
-    pca_input_dataframe: pd.DataFrame | None = None,
 ) -> PCA:
     """
     Fit PCA model using given datasets in given dataset collection.
@@ -111,9 +110,6 @@ def fit_pca(
         Name of the dataframe manifest to load the model features from.
     num_pcs
         Number of principal components to fit.
-    pca_input_dataframe
-        Input dataframe from `build_pca_input_dataframe`, if already loaded. If
-        given, the dataset collection and dataframe manifest names are ignored.
 
     Returns
     -------
@@ -121,11 +117,10 @@ def fit_pca(
         Fit PCA object
     """
 
-    # Build PCA input dataframe (if not provided)
-    if pca_input_dataframe is None:
-        pca_input_dataframe = build_pca_input_dataframe(
-            dataset_collection_name, dataframe_manifest_name
-        )
+    # Build PCA input dataframe
+    pca_input_dataframe = build_pca_input_dataframe(
+        dataset_collection_name, dataframe_manifest_name
+    )
 
     # Fit PCA
     pca = PCA(n_components=num_pcs, svd_solver="full")

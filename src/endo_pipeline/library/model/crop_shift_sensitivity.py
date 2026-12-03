@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+from numpy.lib.stride_tricks import sliding_window_view
 
 from endo_pipeline.library.model.diffae.eval_diffae import get_latent_vector_from_crop
-from endo_pipeline.library.process.image_processing import crop_image
 from endo_pipeline.library.visualize.model_inputs.image_preprocessing_steps import (
     apply_img_transforms,
     create_data_dict_loaded_image,
@@ -35,7 +35,7 @@ CROP_KIND_NEXT_FRAME = "next_frame"
 """Crop kind for the same grid crop in the next frame."""
 
 CROP_KIND_NEIGHBOR = "neighbor"
-"""Crop kind for the adjacent grid crop (shifted by one crop width in +x)."""
+"""Crop kind for an adjacent grid crop (shifted by one crop width)."""
 
 SHIFT_DIRECTIONS: dict[str, tuple[int, int]] = {
     "+x": (0, 1),
@@ -64,7 +64,9 @@ def select_crop_shift_timepoints(
     Select positions and timepoints to use for the crop shift analysis.
 
     Only timepoints whose next timepoint is also in the dataframe are kept, so
-    that every selected crop has a next-frame reference.
+    that every selected crop has a next-frame reference. From these, one
+    timepoint is taken at each quantile, for example (0.15, 0.5, 0.85) gives an
+    early, a middle, and a late timepoint.
 
     Parameters
     ----------
@@ -73,7 +75,8 @@ def select_crop_shift_timepoints(
     num_positions
         Number of positions to use (lowest position indices first).
     timepoint_quantiles
-        Quantiles of the valid timepoint range to select for each position.
+        Fractions of the way through each position's timepoints, from 0 (first)
+        to 1 (last), at which to select a timepoint.
 
     Returns
     -------
@@ -100,37 +103,11 @@ def select_crop_shift_timepoints(
     return selected
 
 
-def get_interior_crop_starts(feature_dataframe: pd.DataFrame) -> tuple[list[int], list[int]]:
-    """
-    Get grid crop start coordinates that are not on the edge of the image.
-
-    Dropping the first and last grid row and column leaves room to shift each
-    crop by a few pixels in every direction, and to take the adjacent crop in +x.
-
-    Parameters
-    ----------
-    feature_dataframe
-        Grid-based feature dataframe with crop start coordinates.
-
-    Returns
-    -------
-    :
-        Interior crop start coordinates in y and in x.
-    """
-
-    starts_y = sorted(feature_dataframe[Column.DiffAEData.START_Y].unique())
-    starts_x = sorted(feature_dataframe[Column.DiffAEData.START_X].unique())
-    return [int(y) for y in starts_y[1:-1]], [int(x) for x in starts_x[1:-1]]
-
-
 def transform_conditioning_image(
     image: np.ndarray, z_planes: list[int], model_config: "DictConfig"
 ) -> np.ndarray:
     """
     Apply the model's FOV preprocessing steps and return the conditioning image.
-
-    Only the given Z planes are kept before preprocessing, as in the DiffAE
-    evaluation dataframe, so that the projection matches production.
 
     Parameters
     ----------
@@ -154,16 +131,52 @@ def transform_conditioning_image(
     return get_target_image_from_sample(sample, model_config.model.condition_key)
 
 
+def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame:
+    """
+    Get the offset of every crop variant relative to its unshifted grid crop.
+
+    The variants are the unshifted crop, the same crop in the next frame, the
+    crop shifted by each shift distance, and the adjacent crop (shifted by one
+    crop width). Shifted and adjacent crops are taken in every direction in
+    `SHIFT_DIRECTIONS`.
+
+    Parameters
+    ----------
+    shift_distances
+        Shift distances in pixels.
+    crop_size
+        Crop width and height in pixels.
+
+    Returns
+    -------
+    :
+        One row per variant with its kind, direction, shift distance, offset in
+        y and x, and frame (0 for the selected frame, 1 for the next frame).
+    """
+
+    rows = [(CROP_KIND_BASE, "", 0, 0, 0, 0), (CROP_KIND_NEXT_FRAME, "", 0, 0, 0, 1)]
+    for kind, distances in [(CROP_KIND_SHIFT, shift_distances), (CROP_KIND_NEIGHBOR, [crop_size])]:
+        for distance in distances:
+            for direction, (step_y, step_x) in SHIFT_DIRECTIONS.items():
+                rows.append((kind, direction, distance, step_y * distance, step_x * distance, 0))
+
+    return pd.DataFrame(
+        rows, columns=["kind", "direction", "shift", "offset_y", "offset_x", "frame"]
+    )
+
+
 def build_shifted_crops(
     image: np.ndarray,
     next_image: np.ndarray,
-    starts_y: list[int],
-    starts_x: list[int],
+    crop_starts: pd.DataFrame,
     crop_size: int,
     shift_distances: list[int],
 ) -> tuple[np.ndarray, pd.DataFrame]:
     """
-    Build the unshifted, shifted, next-frame, and adjacent crops for each grid crop.
+    Build all crop variants from `get_crop_offsets` for each grid crop.
+
+    Grid crops with any variant outside the image (for example, crops on the
+    image edge) are dropped.
 
     Parameters
     ----------
@@ -171,14 +184,12 @@ def build_shifted_crops(
         Preprocessed conditioning image at the selected timepoint.
     next_image
         Preprocessed conditioning image at the next timepoint.
-    starts_y
-        Grid crop start coordinates in y.
-    starts_x
-        Grid crop start coordinates in x.
+    crop_starts
+        Grid crop start coordinates, one row per grid crop.
     crop_size
         Crop width and height in pixels.
     shift_distances
-        Shift distances in pixels, applied in each direction in `SHIFT_DIRECTIONS`.
+        Shift distances in pixels.
 
     Returns
     -------
@@ -187,36 +198,28 @@ def build_shifted_crops(
         metadata per crop.
     """
 
-    crops = []
-    rows = []
+    start_columns = [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]
+    metadata = crop_starts[start_columns].merge(
+        get_crop_offsets(shift_distances, crop_size), how="cross"
+    )
+    y = metadata[Column.DiffAEData.START_Y] + metadata["offset_y"]
+    x = metadata[Column.DiffAEData.START_X] + metadata["offset_x"]
 
-    for start_y in starts_y:
-        for start_x in starts_x:
-            # (source image, crop start y, crop start x, kind, direction, shift)
-            variants = [(image, start_y, start_x, CROP_KIND_BASE, "", 0)]
-            for distance in shift_distances:
-                for direction, (step_y, step_x) in SHIFT_DIRECTIONS.items():
-                    y = start_y + step_y * distance
-                    x = start_x + step_x * distance
-                    variants.append((image, y, x, CROP_KIND_SHIFT, direction, distance))
-            variants.append((next_image, start_y, start_x, CROP_KIND_NEXT_FRAME, "", 0))
-            variants.append(
-                (image, start_y, start_x + crop_size, CROP_KIND_NEIGHBOR, "+x", crop_size)
-            )
+    height, width = image.shape[-2:]
+    fits = (y >= 0) & (x >= 0) & (y + crop_size <= height) & (x + crop_size <= width)
+    keep = fits.groupby([metadata[c] for c in start_columns]).transform("all").to_numpy()
 
-            for source, y, x, kind, direction, shift in variants:
-                crops.append(crop_image(source, x, y, crop_size))
-                rows.append(
-                    {
-                        Column.DiffAEData.START_Y: start_y,
-                        Column.DiffAEData.START_X: start_x,
-                        "kind": kind,
-                        "direction": direction,
-                        "shift": shift,
-                    }
-                )
+    # View of every crop_size x crop_size window, indexed by (frame, channel, y, x).
+    # The numpy stub only allows a single axis, but a tuple works at runtime.
+    windows = sliding_window_view(
+        np.stack([image, next_image]),
+        (crop_size, crop_size),
+        axis=(-2, -1),  # type: ignore[call-overload]
+    )
+    crops = windows[metadata["frame"][keep], :, y[keep], x[keep]]
 
-    return np.stack(crops), pd.DataFrame(rows)
+    metadata = metadata[keep].drop(columns=["offset_y", "offset_x", "frame"])
+    return crops, metadata.reset_index(drop=True)
 
 
 def encode_and_project_crops(
@@ -255,16 +258,13 @@ def encode_and_project_crops(
     return latents, pcs
 
 
-def compare_to_stored_latents(
+def calculate_similarity_to_stored_latents(
     latents: np.ndarray,
     crop_metadata: pd.DataFrame,
     stored_features: pd.DataFrame,
-) -> pd.DataFrame:
+) -> np.ndarray:
     """
-    Compare re-encoded unshifted crops to the latent vectors stored by the pipeline.
-
-    A cosine similarity near 1 confirms that the crops were loaded and
-    preprocessed the same way as in production.
+    Calculate the cosine similarity of re-encoded unshifted crops to stored latents.
 
     Parameters
     ----------
@@ -278,68 +278,19 @@ def compare_to_stored_latents(
     Returns
     -------
     :
-        One row per unshifted crop with its cosine similarity and relative
-        error against the stored latent vector.
+        Cosine similarity for each unshifted crop.
     """
 
+    start_columns = [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]
     latent_columns = [ColumnTemplate.LATENT_FEATURE % i for i in range(latents.shape[1])]
-    stored = stored_features.set_index([Column.DiffAEData.START_Y, Column.DiffAEData.START_X])[
-        latent_columns
-    ]
 
-    rows = []
     is_base = (crop_metadata["kind"] == CROP_KIND_BASE).to_numpy()
-    for (_, crop), latent in zip(crop_metadata[is_base].iterrows(), latents[is_base], strict=True):
-        reference = stored.loc[
-            (crop[Column.DiffAEData.START_Y], crop[Column.DiffAEData.START_X])
-        ].to_numpy(float)
-        rows.append(
-            {
-                Column.DiffAEData.START_Y: crop[Column.DiffAEData.START_Y],
-                Column.DiffAEData.START_X: crop[Column.DiffAEData.START_X],
-                "cosine_similarity": float(
-                    latent @ reference / np.linalg.norm(latent) / np.linalg.norm(reference)
-                ),
-                "relative_error": float(
-                    np.linalg.norm(latent - reference) / np.linalg.norm(reference)
-                ),
-            }
-        )
+    keys = pd.MultiIndex.from_frame(crop_metadata.loc[is_base, start_columns])
+    stored = stored_features.set_index(start_columns).loc[keys, latent_columns].to_numpy(float)
+    encoded = latents[is_base]
 
-    return pd.DataFrame(rows)
-
-
-def calculate_pc_scales(
-    pca: "PCA", pca_input_dataframe: pd.DataFrame, num_pcs: int
-) -> pd.DataFrame:
-    """
-    Calculate the spread of each PC over the data used to fit the PCA.
-
-    Parameters
-    ----------
-    pca
-        PCA fit on `pca_input_dataframe`.
-    pca_input_dataframe
-        Latent features used to fit the PCA.
-    num_pcs
-        Number of leading PCs to include.
-
-    Returns
-    -------
-    :
-        One row per PC with its standard deviation, 1st and 99th percentile,
-        and explained variance ratio.
-    """
-
-    fit_pcs = pca.transform(pca_input_dataframe.to_numpy())[:, :num_pcs]
-    return pd.DataFrame(
-        {
-            "pc": [ColumnTemplate.PCA_FEATURE % (i + 1) for i in range(num_pcs)],
-            "sd": fit_pcs.std(axis=0),
-            "p1": np.percentile(fit_pcs, 1, axis=0),
-            "p99": np.percentile(fit_pcs, 99, axis=0),
-            "explained_variance_ratio": pca.explained_variance_ratio_[:num_pcs],
-        }
+    return np.sum(encoded * stored, axis=1) / (
+        np.linalg.norm(encoded, axis=1) * np.linalg.norm(stored, axis=1)
     )
 
 
@@ -369,19 +320,23 @@ def get_crop_condition_label(kind: str, shift: int) -> str:
     raise ValueError(f"No condition label for crop kind '{kind}'")
 
 
-def calculate_crop_shift_deltas(crop_pcs: pd.DataFrame, pc_scales: pd.DataFrame) -> pd.DataFrame:
+def calculate_crop_shift_deltas(
+    crop_pcs: pd.DataFrame, pc_columns: list[str], pc_sds: np.ndarray
+) -> pd.DataFrame:
     """
     Calculate the change in each PC between every crop and its unshifted crop.
 
-    Changes are given as absolute values and as a percent of the PC standard
-    deviation and of the PC 1-99 percentile range over the PCA fit data.
+    Changes are given as a percent of the PC standard deviation.
 
     Parameters
     ----------
     crop_pcs
         Crop metadata and PC values for all crops, including the unshifted crops.
-    pc_scales
-        PC scales from `calculate_pc_scales`.
+    pc_columns
+        PC column names.
+    pc_sds
+        Standard deviation of each PC over the PCA fit data, in the same order
+        as `pc_columns`.
 
     Returns
     -------
@@ -389,26 +344,22 @@ def calculate_crop_shift_deltas(crop_pcs: pd.DataFrame, pc_scales: pd.DataFrame)
         One row per non-base crop with its condition label and PC changes.
     """
 
-    pc_columns = list(pc_scales["pc"])
     is_base = crop_pcs["kind"] == CROP_KIND_BASE
-    base = crop_pcs[is_base].set_index(CROP_KEY_COLUMNS)[pc_columns]
+    base = crop_pcs.loc[is_base, [*CROP_KEY_COLUMNS, *pc_columns]]
+    deltas = crop_pcs[~is_base].merge(
+        base, on=CROP_KEY_COLUMNS, suffixes=("", "_base"), validate="many_to_one"
+    )
 
-    deltas = crop_pcs[~is_base].copy()
-    base_values = base.loc[pd.MultiIndex.from_frame(deltas[CROP_KEY_COLUMNS])].to_numpy()
-
-    for i, scale in enumerate(pc_scales.to_dict("records")):
-        pc = scale["pc"]
-        abs_delta = np.abs(deltas[pc].to_numpy() - base_values[:, i])
-        deltas[f"abs_delta_{pc}"] = abs_delta
-        deltas[f"pct_sd_{pc}"] = 100 * abs_delta / scale["sd"]
-        deltas[f"pct_range_{pc}"] = 100 * abs_delta / (scale["p99"] - scale["p1"])
+    base_columns = [f"{pc}_base" for pc in pc_columns]
+    pct_sd = 100 * np.abs(deltas[pc_columns].to_numpy() - deltas[base_columns].to_numpy()) / pc_sds
+    deltas[[f"pct_sd_{pc}" for pc in pc_columns]] = pct_sd
 
     deltas["condition"] = [
         get_crop_condition_label(kind, shift)
         for kind, shift in zip(deltas["kind"], deltas["shift"], strict=True)
     ]
 
-    return deltas
+    return deltas.drop(columns=base_columns)
 
 
 def get_ordered_conditions(deltas: pd.DataFrame) -> list[str]:
@@ -447,8 +398,8 @@ def summarize_crop_shift_deltas(deltas: pd.DataFrame, pc_columns: list[str]) -> 
     -------
     :
         One row per condition and PC with the number of crops and the median,
-        mean, and 90th percentile change as a percent of PC standard deviation,
-        and the median and 90th percentile change as a percent of the PC range.
+        quartiles, mean, and 90th percentile change as a percent of the PC
+        standard deviation.
     """
 
     rows = []
@@ -456,17 +407,16 @@ def summarize_crop_shift_deltas(deltas: pd.DataFrame, pc_columns: list[str]) -> 
         subset = deltas[deltas["condition"] == condition]
         for pc in pc_columns:
             pct_sd = subset[f"pct_sd_{pc}"]
-            pct_range = subset[f"pct_range_{pc}"]
             rows.append(
                 {
                     "condition": condition,
                     "pc": pc,
                     "num_crops": len(subset),
                     "median_pct_sd": pct_sd.median(),
+                    "p25_pct_sd": pct_sd.quantile(0.25),
+                    "p75_pct_sd": pct_sd.quantile(0.75),
                     "mean_pct_sd": pct_sd.mean(),
                     "p90_pct_sd": pct_sd.quantile(0.9),
-                    "median_pct_range": pct_range.median(),
-                    "p90_pct_range": pct_range.quantile(0.9),
                 }
             )
 
