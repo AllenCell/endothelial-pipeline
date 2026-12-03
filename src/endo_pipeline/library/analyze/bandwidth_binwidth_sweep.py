@@ -62,7 +62,7 @@ def get_param_sweep_run_name(bin_width: float, kernel_bandwidth: float) -> str:
 
 def get_binwidth_bandwidth_dict(
     bin_width: float, kernel_bandwidth: float
-) -> tuple[dict[Column.DiffAEData, float], dict[Column.DiffAEData, float]]:
+) -> tuple[dict[str, float], dict[str, float]]:
     """
     Get dictionaries of bin widths and kernel bandwidths for the provided parameters propagating the
     provided bin width and kernel bandwidth to all entries in `BIN_WIDTHS_DYNAMICS` and
@@ -80,8 +80,10 @@ def get_binwidth_bandwidth_dict(
     :
         Dictionaries of bin widths and kernel bandwidths.
     """
-    bin_widths = dict.fromkeys(BIN_WIDTHS_DYNAMICS.keys(), bin_width)
-    kernel_bandwidths = dict.fromkeys(KERNEL_BANDWIDTHS_DYNAMICS.keys(), kernel_bandwidth)
+    bin_widths: dict[str, float] = dict.fromkeys(BIN_WIDTHS_DYNAMICS.keys(), bin_width)
+    kernel_bandwidths: dict[str, float] = dict.fromkeys(
+        KERNEL_BANDWIDTHS_DYNAMICS.keys(), kernel_bandwidth
+    )
     return bin_widths, kernel_bandwidths
 
 
