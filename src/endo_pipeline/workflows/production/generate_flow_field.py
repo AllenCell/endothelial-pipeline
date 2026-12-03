@@ -164,6 +164,17 @@ def main(
 
     output_path = get_output_path(__file__)
 
+    # Empty dicts fall back to the defaults below; warn so this isn't silent
+    if kernel_bandwidths_dynamics is not None and not kernel_bandwidths_dynamics:
+        logger.warning(
+            "Empty dict passed for kernel_bandwidths_dynamics. "
+            "Using default KERNEL_BANDWIDTHS_DYNAMICS instead."
+        )
+    if bin_widths_dynamics is not None and not bin_widths_dynamics:
+        logger.warning(
+            "Empty dict passed for bin_widths_dynamics. Using default BIN_WIDTHS_DYNAMICS instead."
+        )
+
     kernel_bandwidths_dict = kernel_bandwidths_dynamics or KERNEL_BANDWIDTHS_DYNAMICS
 
     bin_widths_dict = bin_widths_dynamics or BIN_WIDTHS_DYNAMICS
