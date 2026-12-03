@@ -135,10 +135,10 @@ def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame
     """
     Get the offset of every crop variant relative to its unshifted grid crop.
 
-    The variants are the unshifted crop, the same crop in the next frame, the
-    crop shifted by each shift distance, and the adjacent crop (shifted by one
-    crop width). Shifted and adjacent crops are taken in every direction in
-    `SHIFT_DIRECTIONS`.
+    The variants are the unshifted crop, the crop shifted by each shift
+    distance, the same crop in the next frame, and the adjacent crop (shifted by
+    one crop width). Shifted and adjacent crops are taken in every direction in
+    `SHIFT_DIRECTIONS`. Rows are in this order, which is also the plot order.
 
     Parameters
     ----------
@@ -154,11 +154,17 @@ def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame
         y and x, and frame (0 for the selected frame, 1 for the next frame).
     """
 
-    rows = [(CROP_KIND_BASE, "", 0, 0, 0, 0), (CROP_KIND_NEXT_FRAME, "", 0, 0, 0, 1)]
-    for kind, distances in [(CROP_KIND_SHIFT, shift_distances), (CROP_KIND_NEIGHBOR, [crop_size])]:
-        for distance in distances:
-            for direction, (step_y, step_x) in SHIFT_DIRECTIONS.items():
-                rows.append((kind, direction, distance, step_y * distance, step_x * distance, 0))
+    def shifted(kind: str, distance: int) -> list[tuple]:
+        return [
+            (kind, direction, distance, step_y * distance, step_x * distance, 0)
+            for direction, (step_y, step_x) in SHIFT_DIRECTIONS.items()
+        ]
+
+    rows = [(CROP_KIND_BASE, "", 0, 0, 0, 0)]
+    for distance in sorted(shift_distances):
+        rows += shifted(CROP_KIND_SHIFT, distance)
+    rows += [(CROP_KIND_NEXT_FRAME, "", 0, 0, 0, 1)]
+    rows += shifted(CROP_KIND_NEIGHBOR, crop_size)
 
     return pd.DataFrame(
         rows, columns=["kind", "direction", "shift", "offset_y", "offset_x", "frame"]
@@ -175,8 +181,8 @@ def build_shifted_crops(
     """
     Build all crop variants from `get_crop_offsets` for each grid crop.
 
-    Grid crops with any variant outside the image (for example, crops on the
-    image edge) are dropped.
+    Grid crops too close to the image edge for every variant to fit inside the
+    image are dropped.
 
     Parameters
     ----------
@@ -198,16 +204,24 @@ def build_shifted_crops(
         metadata per crop.
     """
 
-    start_columns = [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]
-    metadata = crop_starts[start_columns].merge(
+    # Keep grid crops with room for the largest offset on every side
+    margin = max(*shift_distances, crop_size)
+    height, width = image.shape[-2:]
+    start_y = crop_starts[Column.DiffAEData.START_Y]
+    start_x = crop_starts[Column.DiffAEData.START_X]
+    fits = (
+        (start_y >= margin)
+        & (start_x >= margin)
+        & (start_y + crop_size + margin <= height)
+        & (start_x + crop_size + margin <= width)
+    )
+    logger.debug("Keeping %d of %d grid crops away from the edge", fits.sum(), len(fits))
+
+    metadata = crop_starts.loc[fits, [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]].merge(
         get_crop_offsets(shift_distances, crop_size), how="cross"
     )
     y = metadata[Column.DiffAEData.START_Y] + metadata["offset_y"]
     x = metadata[Column.DiffAEData.START_X] + metadata["offset_x"]
-
-    height, width = image.shape[-2:]
-    fits = (y >= 0) & (x >= 0) & (y + crop_size <= height) & (x + crop_size <= width)
-    keep = fits.groupby([metadata[c] for c in start_columns]).transform("all").to_numpy()
 
     # View of every crop_size x crop_size window, indexed by (frame, channel, y, x).
     # The numpy stub only allows a single axis, but a tuple works at runtime.
@@ -216,10 +230,9 @@ def build_shifted_crops(
         (crop_size, crop_size),
         axis=(-2, -1),  # type: ignore[call-overload]
     )
-    crops = windows[metadata["frame"][keep], :, y[keep], x[keep]]
+    crops = windows[metadata["frame"], :, y, x]
 
-    metadata = metadata[keep].drop(columns=["offset_y", "offset_x", "frame"])
-    return crops, metadata.reset_index(drop=True)
+    return crops, metadata.drop(columns=["offset_y", "offset_x", "frame"])
 
 
 def encode_and_project_crops(
@@ -346,9 +359,7 @@ def calculate_crop_shift_deltas(
 
     is_base = crop_pcs["kind"] == CROP_KIND_BASE
     base = crop_pcs.loc[is_base, [*CROP_KEY_COLUMNS, *pc_columns]]
-    deltas = crop_pcs[~is_base].merge(
-        base, on=CROP_KEY_COLUMNS, suffixes=("", "_base"), validate="many_to_one"
-    )
+    deltas = crop_pcs[~is_base].merge(base, on=CROP_KEY_COLUMNS, how="left", suffixes=("", "_base"))
 
     base_columns = [f"{pc}_base" for pc in pc_columns]
     pct_sd = 100 * np.abs(deltas[pc_columns].to_numpy() - deltas[base_columns].to_numpy()) / pc_sds
@@ -360,27 +371,6 @@ def calculate_crop_shift_deltas(
     ]
 
     return deltas.drop(columns=base_columns)
-
-
-def get_ordered_conditions(deltas: pd.DataFrame) -> list[str]:
-    """
-    Get condition labels ordered as shifts, then next frame, then adjacent crop.
-
-    Parameters
-    ----------
-    deltas
-        PC changes from `calculate_crop_shift_deltas`.
-
-    Returns
-    -------
-    :
-        Ordered condition labels present in the dataframe.
-    """
-
-    kind_order = [CROP_KIND_SHIFT, CROP_KIND_NEXT_FRAME, CROP_KIND_NEIGHBOR]
-    ordered = deltas[["kind", "shift", "condition"]].drop_duplicates()
-    ordered = ordered.assign(kind_rank=ordered["kind"].map(kind_order.index))
-    return list(ordered.sort_values(["kind_rank", "shift"])["condition"])
 
 
 def summarize_crop_shift_deltas(deltas: pd.DataFrame, pc_columns: list[str]) -> pd.DataFrame:
@@ -403,7 +393,7 @@ def summarize_crop_shift_deltas(deltas: pd.DataFrame, pc_columns: list[str]) -> 
     """
 
     rows = []
-    for condition in get_ordered_conditions(deltas):
+    for condition in deltas["condition"].unique():
         subset = deltas[deltas["condition"] == condition]
         for pc in pc_columns:
             pct_sd = subset[f"pct_sd_{pc}"]

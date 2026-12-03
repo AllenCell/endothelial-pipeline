@@ -10,7 +10,6 @@ from endo_pipeline.library.model.crop_shift_sensitivity import (
     build_shifted_crops,
     calculate_crop_shift_deltas,
     calculate_similarity_to_stored_latents,
-    get_ordered_conditions,
     select_crop_shift_timepoints,
     summarize_crop_shift_deltas,
 )
@@ -96,8 +95,8 @@ def make_crop_pcs():
         {**key, "kind": CROP_KIND_BASE, "direction": "", "shift": 0, "pc_1": 1.0},
         {**key, "kind": CROP_KIND_SHIFT, "direction": "+x", "shift": 1, "pc_1": 1.5},
         {**key, "kind": CROP_KIND_SHIFT, "direction": "-x", "shift": 1, "pc_1": 0.0},
-        {**key, "kind": CROP_KIND_NEIGHBOR, "direction": "+x", "shift": 128, "pc_1": 3.0},
         {**key, "kind": CROP_KIND_NEXT_FRAME, "direction": "", "shift": 0, "pc_1": 2.0},
+        {**key, "kind": CROP_KIND_NEIGHBOR, "direction": "+x", "shift": 128, "pc_1": 3.0},
     ]
     return pd.DataFrame(rows)
 
@@ -106,8 +105,7 @@ def test_calculate_crop_shift_deltas():
     deltas = calculate_crop_shift_deltas(make_crop_pcs(), ["pc_1"], np.array([2.0]))
 
     assert CROP_KIND_BASE not in set(deltas["kind"])
-    assert deltas["pct_sd_pc_1"].tolist() == [25.0, 50.0, 100.0, 50.0]
-    assert get_ordered_conditions(deltas) == ["1 px", "next frame", "adjacent crop (128 px)"]
+    assert deltas["pct_sd_pc_1"].tolist() == [25.0, 50.0, 50.0, 100.0]
 
     summary = summarize_crop_shift_deltas(deltas, ["pc_1"])
     assert summary["condition"].tolist() == ["1 px", "next frame", "adjacent crop (128 px)"]

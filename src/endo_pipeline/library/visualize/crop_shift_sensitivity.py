@@ -7,10 +7,7 @@ import numpy as np
 import pandas as pd
 
 from endo_pipeline.io import save_plot_to_path
-from endo_pipeline.library.model.crop_shift_sensitivity import (
-    CROP_KIND_SHIFT,
-    get_ordered_conditions,
-)
+from endo_pipeline.library.model.crop_shift_sensitivity import CROP_KIND_SHIFT
 from endo_pipeline.library.visualize.columns import get_label_for_column
 from endo_pipeline.settings.figures import FONTSIZE_MEDIUM, FONTSIZE_SMALL, FONTSIZE_XSMALL
 
@@ -43,7 +40,7 @@ def plot_crop_shift_sensitivity(
         Size of the figure as (width, height) in inches.
     """
 
-    conditions = get_ordered_conditions(deltas)
+    conditions = list(deltas["condition"].unique())
     num_shift_conditions = deltas.loc[deltas["kind"] == CROP_KIND_SHIFT, "condition"].nunique()
 
     fig, ax = plt.subplots(figsize=figure_size)
