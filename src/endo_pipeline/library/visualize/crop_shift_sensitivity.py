@@ -68,7 +68,12 @@ def plot_crop_shift_sensitivity(
         )
 
     ax.axvline(num_shift_conditions - 0.5, color="0.5", linestyle="--", linewidth=0.75)
-    ax.set_xticks(positions, [c.replace(" (", "\n(") for c in conditions], fontsize=FONTSIZE_SMALL)
+    # Wrap reference labels (e.g. "adjacent crop (128 px)") so they do not overlap
+    labels = [
+        c if i < num_shift_conditions else c.replace(" (", "\n(").replace(" ", "\n", 1)
+        for i, c in enumerate(conditions)
+    ]
+    ax.set_xticks(positions, labels, fontsize=FONTSIZE_SMALL)
     ax.tick_params(axis="y", labelsize=FONTSIZE_SMALL)
     ax.set_ylabel("|ΔPC| (% of PC s.d.)", fontsize=FONTSIZE_MEDIUM)
     ax.spines[["top", "right"]].set_visible(False)
