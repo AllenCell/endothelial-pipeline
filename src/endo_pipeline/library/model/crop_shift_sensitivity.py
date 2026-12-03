@@ -63,10 +63,9 @@ def select_crop_shift_timepoints(
     """
     Select positions and timepoints to use for the crop shift analysis.
 
-    Only timepoints whose next timepoint is also in the dataframe are kept, so
-    that every selected crop has a next-frame reference. From these, one
-    timepoint is taken at each quantile, for example (0.15, 0.5, 0.85) gives an
-    early, a middle, and a late timepoint.
+    Only timepoints whose next timepoint is also in the dataframe are kept, so that every selected
+    crop has a next-frame reference. From these, one timepoint is taken at each quantile, for
+    example (0.15, 0.5, 0.85) gives an early, a middle, and a late timepoint.
 
     Parameters
     ----------
@@ -75,8 +74,8 @@ def select_crop_shift_timepoints(
     num_positions
         Number of positions to use (lowest position indices first).
     timepoint_quantiles
-        Fractions of the way through each position's timepoints, from 0 (first)
-        to 1 (last), at which to select a timepoint.
+        Fractions of the way through each position's timepoints, from 0 (first) to 1 (last), at
+        which to select a timepoint.
 
     Returns
     -------
@@ -112,8 +111,8 @@ def transform_conditioning_image(
     Parameters
     ----------
     image
-        Full field-of-view image for one timepoint with dimensions (C, Z, Y, X),
-        as loaded from the zarr.
+        Full field-of-view image for one timepoint with dimensions (C, Z, Y, X), as loaded from the
+        zarr.
     z_planes
         Z plane indices to keep, for example from `get_plane_indices`.
     model_config
@@ -135,10 +134,10 @@ def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame
     """
     Get the offset of every crop variant relative to its unshifted grid crop.
 
-    The variants are the unshifted crop, the crop shifted by each shift
-    distance, the same crop in the next frame, and the adjacent crop (shifted by
-    one crop width). Shifted and adjacent crops are taken in every direction in
-    `SHIFT_DIRECTIONS`. Rows are in this order, which is also the plot order.
+    The variants are the unshifted crop, the crop shifted by each shift distance, the same crop in
+    the next frame, and the adjacent crop (shifted by one crop width). Shifted and adjacent crops
+    are taken in every direction in `SHIFT_DIRECTIONS`. Rows are in this order, which is also the
+    plot order.
 
     Parameters
     ----------
@@ -150,8 +149,8 @@ def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame
     Returns
     -------
     :
-        One row per variant with its kind, direction, shift distance, offset in
-        y and x, and frame (0 for the selected frame, 1 for the next frame).
+        One row per variant with its kind, direction, shift distance, offset in y and x, and frame
+        (0 for the selected frame, 1 for the next frame).
     """
 
     def shifted(kind: str, distance: int) -> list[tuple]:
@@ -181,8 +180,7 @@ def build_shifted_crops(
     """
     Build all crop variants from `get_crop_offsets` for each grid crop.
 
-    Grid crops too close to the image edge for every variant to fit inside the
-    image are dropped.
+    Grid crops too close to the image edge for every variant to fit inside the image are dropped.
 
     Parameters
     ----------
@@ -200,8 +198,7 @@ def build_shifted_crops(
     Returns
     -------
     :
-        Stacked crops with shape (crop, channel, y, x) and one row of crop
-        metadata per crop.
+        Stacked crops with shape (crop, channel, y, x) and one row of crop metadata per crop.
     """
 
     # Keep grid crops with room for the largest offset on every side
@@ -261,8 +258,7 @@ def encode_and_project_crops(
     Returns
     -------
     :
-        Latent vectors with shape (crop, latent) and PC values with shape
-        (crop, num_pcs).
+        Latent vectors with shape (crop, latent) and PC values with shape (crop, num_pcs).
     """
 
     model.eval()
@@ -348,8 +344,7 @@ def calculate_crop_shift_deltas(
     pc_columns
         PC column names.
     pc_sds
-        Standard deviation of each PC over the PCA fit data, in the same order
-        as `pc_columns`.
+        Standard deviation of each PC over the PCA fit data, in the same order as `pc_columns`.
 
     Returns
     -------
@@ -387,9 +382,8 @@ def summarize_crop_shift_deltas(deltas: pd.DataFrame, pc_columns: list[str]) -> 
     Returns
     -------
     :
-        One row per condition and PC with the number of crops and the median,
-        quartiles, mean, and 90th percentile change as a percent of the PC
-        standard deviation.
+        One row per condition and PC with the number of crops and the median, quartiles, mean, and
+        90th percentile change as a percent of the PC standard deviation.
     """
 
     rows = []

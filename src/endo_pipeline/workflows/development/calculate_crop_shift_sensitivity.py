@@ -14,17 +14,16 @@ def main(
 
     #diffae #pca #gpu #test-ready
 
-    For each grid crop away from the image edge, the workflow re-encodes the
-    crop after shifting it by each shift distance in +x, -x, +y, and -y on the
-    same preprocessed field of view. It projects each latent vector onto the PCA
-    used by the pipeline and compares the PCs to those of the unshifted crop. As
-    references, it also compares the same crop in the next frame and the
-    adjacent grid crops (one crop width away in each direction). Changes are
-    reported as a percent of each PC's standard deviation over the PCA fit data.
+    For each grid crop away from the image edge, the workflow re-encodes the crop after shifting it
+    by each shift distance in +x, -x, +y, and -y on the same preprocessed field of view. It projects
+    each latent vector onto the PCA used by the pipeline and compares the PCs to those of the
+    unshifted crop. As references, it also compares the same crop in the next frame and the adjacent
+    grid crops (one crop width away in each direction). Changes are reported as a percent of each
+    PC's standard deviation over the PCA fit data.
 
-    For each dataset, the workflow selects positions and an early, a middle, and
-    a late timepoint that have a next frame, loads and preprocesses both frames,
-    builds the crops, and encodes and projects them.
+    For each dataset, the workflow selects positions and an early, a middle, and a late timepoint
+    that have a next frame, loads and preprocesses both frames, builds the crops, and encodes and
+    projects them.
 
     ## Example usage
 
@@ -43,14 +42,14 @@ def main(
 
     ## Workflow demo
 
-    Running the workflow in demo mode (`-d` or `--demo-mode`) uses only the
-    first dataset, one position, and one timepoint.
+    Running the workflow in demo mode (`-d` or `--demo-mode`) uses only the first dataset, one
+    position, and one timepoint.
 
     Parameters
     ----------
     datasets
-        List of datasets or dataset collections to use. Defaults to three
-        datasets used to fit the PCA and three held-out datasets.
+        List of datasets or dataset collections to use. Defaults to three datasets used to fit the
+        PCA and three held-out datasets.
     shift_distances
         Crop shift distances in pixels. Defaults to 1, 2, 4, and 8.
     num_positions
@@ -66,6 +65,7 @@ def main(
     import logging
     from typing import cast
 
+    import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
     from omegaconf import DictConfig
@@ -107,6 +107,8 @@ def main(
     )
 
     logger = logging.getLogger(__name__)
+
+    plt.style.use("endo_pipeline.figure")
 
     output_path = get_output_path(__file__)
 

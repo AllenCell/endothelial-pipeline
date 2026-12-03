@@ -9,7 +9,6 @@ import pandas as pd
 from endo_pipeline.io import save_plot_to_path
 from endo_pipeline.library.model.crop_shift_sensitivity import CROP_KIND_SHIFT
 from endo_pipeline.library.visualize.columns import get_label_for_column
-from endo_pipeline.settings.figures import FONTSIZE_MEDIUM, FONTSIZE_SMALL, FONTSIZE_XSMALL
 
 
 def plot_crop_shift_sensitivity(
@@ -22,9 +21,9 @@ def plot_crop_shift_sensitivity(
     """
     Plot PC changes from crop shifts next to next-frame and adjacent-crop changes.
 
-    Bars show the median change as a percent of the PC standard deviation, and
-    error bars show the interquartile range. A dashed line separates the crop
-    shift conditions from the reference conditions.
+    Bars show the median change as a percent of the PC standard deviation, and error bars show the
+    interquartile range. A dashed line separates the crop shift conditions from the reference
+    conditions.
 
     Parameters
     ----------
@@ -65,16 +64,10 @@ def plot_crop_shift_sensitivity(
         )
 
     ax.axvline(num_shift_conditions - 0.5, color="0.5", linestyle="--", linewidth=0.75)
-    # Wrap reference labels (e.g. "adjacent crop (128 px)") so they do not overlap
-    labels = [
-        c if i < num_shift_conditions else c.replace(" (", "\n(").replace(" ", "\n", 1)
-        for i, c in enumerate(conditions)
-    ]
-    ax.set_xticks(positions, labels, fontsize=FONTSIZE_SMALL)
-    ax.tick_params(axis="y", labelsize=FONTSIZE_SMALL)
-    ax.set_ylabel("|ΔPC| (% of PC s.d.)", fontsize=FONTSIZE_MEDIUM)
+    ax.set_xticks(positions, conditions, rotation=30, ha="right")
+    ax.set_ylabel("|ΔPC| (% of PC s.d.)")
     ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, fontsize=FONTSIZE_XSMALL)
+    ax.legend()
 
     save_plot_to_path(fig, output_path, file_name, file_format=".png", show_and_close=False)
     save_plot_to_path(fig, output_path, file_name, file_format=".pdf")
