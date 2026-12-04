@@ -6,8 +6,12 @@ from tqdm.std import tqdm as std_tqdm
 
 EXTERNAL_LOGGERS = {
     "aicsfiles.client.http.http_client": logging.WARNING,
+    "aiobotocore": logging.WARNING,
+    "asyncio": logging.WARNING,
+    "botocore": logging.WARNING,
     "cyto_dl": logging.ERROR,
     "fontTools.subset": logging.WARNING,
+    "fsspec": logging.WARNING,
     "fsspec.local": logging.WARNING,
     "git.cmd": logging.WARNING,
     "h5py._conv": logging.WARNING,
@@ -17,6 +21,8 @@ EXTERNAL_LOGGERS = {
     "lightning.fabric.utilities": logging.WARNING,
     "numcodecs": logging.WARNING,
     "matplotlib": logging.ERROR,
+    "ome_zarr": logging.WARNING,
+    "s3fs": logging.WARNING,
     "torch": logging.WARNING,
     "urllib3.connectionpool": logging.WARNING,
 }
