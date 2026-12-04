@@ -93,6 +93,25 @@ def upload_bootstrapped_fixed_points_to_fms(
     patch_type: PatchType = "grid_based",
     overwrite_fmsids: bool = True,
 ):
+    """
+    Upload bootstrapped fixed points for one sweep condition to FMS.
+
+    Assumes bootstrapping was run on all `DYNAMICS_COLUMN_NAMES` (the only
+    option the sweep supports), so the manifest name has no columns suffix.
+    If the sweep is extended to column subsets, this name must include the
+    sorted columns, as in `bootstrap_fixed_points.main()`.
+
+    Parameters
+    ----------
+    output_file_name_suffix
+        Suffix identifying the sweep condition (from `get_param_sweep_run_name`).
+    dataset_name
+        Name of the dataset to upload results for.
+    patch_type
+        Patch type used to calculate the features.
+    overwrite_fmsids
+        True to re-upload results that already have an FMS ID, False to skip them.
+    """
     name_prefix = BOOTSTRAPPING_MANIFEST_NAMES[patch_type]
     name_suffix = "demo" if DEMO_MODE else ""
     bootstrap_results_manifest_name = "_".join(

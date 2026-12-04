@@ -167,7 +167,6 @@ def main(
     )
     from endo_pipeline.library.analyze.bootstrap_fixed_points import (
         aggregate_bootstrapping_results,
-        get_bootstrap_manifest_name,
         init_bootstrap_worker,
         match_bootstrap_fixed_points_to_baseline,
         run_one_bootstrap_iteration,
@@ -195,6 +194,7 @@ def main(
     from endo_pipeline.settings.dynamics_workflows import (
         BIN_WIDTHS_DYNAMICS,
         DEFAULT_DATASETS_DYNAMICS_VIS,
+        DYNAMICS_COLUMN_NAMES,
         KERNEL_BANDWIDTHS_DYNAMICS,
         KERNEL_NAMES_DYNAMICS,
         KERNEL_PERIODS_DYNAMICS,
@@ -258,13 +258,22 @@ def main(
     )
     baseline_fixed_point_manifest = load_dataframe_manifest(baseline_fixed_point_manifest_name)
 
-    # load or initialize dataframe manifest for bootstrap results (manifest
-    # name includes the selected columns if they are a subset of all columns)
-    bootstrap_results_manifest_name = get_bootstrap_manifest_name(
-        patch_type,
-        column_names=column_names,
-        output_file_name_suffix=output_file_name_suffix,
-        demo_mode=DEMO_MODE,
+    # load or initialize dataframe manifest for bootstrap results. Bootstrapping
+    # on all DYNAMICS_COLUMN_NAMES keeps the unsuffixed manifest name (backwards
+    # compatible); a subset of columns appends the sorted list of columns.
+    bootstrap_columns_suffix = (
+        None if set(column_names) == set(DYNAMICS_COLUMN_NAMES) else name_suffix
+    )
+    bootstrap_results_manifest_name = "_".join(
+        filter(
+            None,
+            [
+                BOOTSTRAPPING_MANIFEST_NAMES[patch_type],
+                bootstrap_columns_suffix,
+                "demo" if DEMO_MODE else None,
+                output_file_name_suffix,
+            ],
+        )
     )
     bootstrap_results_manifest = create_dataframe_manifest(
         bootstrap_results_manifest_name, workflow_name=__file__

@@ -60,7 +60,6 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     from endo_pipeline.cli import NUM_GPUS
     from endo_pipeline.configs import load_dataset_config
     from endo_pipeline.io import get_output_path, join_sorted_strings, load_dataframe, load_model
-    from endo_pipeline.library.analyze.bootstrap_fixed_points import get_bootstrap_manifest_name
     from endo_pipeline.library.analyze.dataframe_filtering import filter_dataframe_by_stability
     from endo_pipeline.library.analyze.vector_field_estimation import (
         get_reshaped_vector_field_and_grid,
@@ -129,11 +128,17 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     feature_dataframe_manifest = load_dataframe_manifest(feature_dataframe_manifest_name)
     # bootstrapped fixed points of the 2D (r, rho) and 1D theta flow fields
     # contain both the baseline fixed points and their confidence intervals
+    bootstrap_r_rho_dataframe_manifest_name = (
+        f"{BOOTSTRAPPING_MANIFEST_NAMES[patch_type]}_{columns_r_rho_str}"
+    )
     bootstrap_r_rho_dataframe_manifest = load_dataframe_manifest(
-        get_bootstrap_manifest_name(patch_type, column_names=columns_r_rho)
+        bootstrap_r_rho_dataframe_manifest_name
+    )
+    bootstrap_theta_dataframe_manifest_name = (
+        f"{BOOTSTRAPPING_MANIFEST_NAMES[patch_type]}_{column_theta}"
     )
     bootstrap_theta_dataframe_manifest = load_dataframe_manifest(
-        get_bootstrap_manifest_name(patch_type, column_names=[column_theta])
+        bootstrap_theta_dataframe_manifest_name
     )
     fixed_points_3d_dataframe_manifest_name = (
         f"{GRID_BASED_FIXED_POINT_MANIFEST_NAME}_{feature_columns_str}"

@@ -43,7 +43,6 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     from endo_pipeline.cli import NUM_GPUS
     from endo_pipeline.io import get_output_path, join_sorted_strings, load_dataframe, load_model
-    from endo_pipeline.library.analyze.bootstrap_fixed_points import get_bootstrap_manifest_name
     from endo_pipeline.library.analyze.dataframe_filtering import filter_dataframe_by_stability
     from endo_pipeline.library.analyze.vector_field_estimation import (
         get_reshaped_vector_field_and_grid,
@@ -65,7 +64,10 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     from endo_pipeline.settings.examples import EXAMPLE_DATASET
     from endo_pipeline.settings.figures import MAX_FIGURE_WIDTH
     from endo_pipeline.settings.flow_field_dataframes import StabilityLabel
-    from endo_pipeline.settings.manifest_names import GRID_BASED_FIXED_POINT_MANIFEST_NAME
+    from endo_pipeline.settings.manifest_names import (
+        GRID_BASED_BOOTSTRAPPING_MANIFEST_NAME,
+        GRID_BASED_FIXED_POINT_MANIFEST_NAME,
+    )
     from endo_pipeline.settings.plot_defaults import RECONSTRUCTION_RANDOM_SEED
     from endo_pipeline.settings.workflow_defaults import (
         DEFAULT_MODEL_MANIFEST_NAME,
@@ -93,8 +95,11 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     # used for all visualizations in this figure
     # bootstrapped fixed points of the 2D (r, rho) flow field contain both the
     # baseline fixed points and their confidence intervals
+    bootstrap_r_rho_dataframe_manifest_name = (
+        f"{GRID_BASED_BOOTSTRAPPING_MANIFEST_NAME}_{columns_r_rho_str}"
+    )
     bootstrap_r_rho_dataframe_manifest = load_dataframe_manifest(
-        get_bootstrap_manifest_name("grid_based", column_names=columns_r_rho)
+        bootstrap_r_rho_dataframe_manifest_name
     )
     fixed_points_theta_dataframe_manifest_name = (
         f"{GRID_BASED_FIXED_POINT_MANIFEST_NAME}_{column_theta}"
