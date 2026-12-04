@@ -180,7 +180,8 @@ def build_shifted_crops(
     """
     Build all crop variants from `get_crop_offsets` for each grid crop.
 
-    Grid crops too close to the image edge for every variant to fit inside the image are dropped.
+    Grid crops are dropped if they are too close to the image edge for every variant to fit inside
+    the image, or if their adjacent crop is not one of the given grid crops.
 
     Parameters
     ----------
@@ -189,7 +190,7 @@ def build_shifted_crops(
     next_image
         Preprocessed conditioning image at the next timepoint.
     crop_starts
-        Grid crop start coordinates, one row per grid crop.
+        Start coordinates of the grid crops in this frame, one row per grid crop.
     crop_size
         Crop width and height in pixels.
     shift_distances
@@ -212,7 +213,11 @@ def build_shifted_crops(
         & (start_y + crop_size + margin <= height)
         & (start_x + crop_size + margin <= width)
     )
-    logger.debug("Keeping %d of %d grid crops away from the edge", fits.sum(), len(fits))
+
+    # Keep grid crops whose adjacent crop (+x) is also a grid crop in this frame
+    grid = set(zip(start_y, start_x, strict=True))
+    fits &= np.array([(y, x + crop_size) in grid for y, x in zip(start_y, start_x, strict=True)])
+    logger.debug("Keeping %d of %d grid crops", fits.sum(), len(fits))
 
     metadata = crop_starts.loc[fits, [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]].merge(
         get_crop_offsets(shift_distances, crop_size), how="cross"

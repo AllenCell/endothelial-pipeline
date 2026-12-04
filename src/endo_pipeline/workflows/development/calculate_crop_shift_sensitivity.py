@@ -174,9 +174,6 @@ def main(
             [*key_columns, *DIFFAE_FEATURE_COLUMN_NAMES]
         ].compute()
 
-        crop_starts = filtered_dataframe[
-            [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]
-        ].drop_duplicates()
         selected = select_crop_shift_timepoints(
             filtered_dataframe, num_positions, timepoint_quantiles
         )
@@ -199,6 +196,11 @@ def main(
                         model_config,
                     )
                     for t in (timepoint, timepoint + 1)
+                ]
+                crop_starts = filtered_dataframe.loc[
+                    (filtered_dataframe[Column.POSITION] == position)
+                    & (filtered_dataframe[Column.TIMEPOINT] == timepoint),
+                    [Column.DiffAEData.START_Y, Column.DiffAEData.START_X],
                 ]
                 crops, crop_metadata = build_shifted_crops(
                     images[0], images[1], crop_starts, crop_size, shift_distances

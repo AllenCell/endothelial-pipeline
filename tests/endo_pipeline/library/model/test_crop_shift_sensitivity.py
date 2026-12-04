@@ -129,3 +129,20 @@ def test_calculate_similarity_to_stored_latents():
     similarity = calculate_similarity_to_stored_latents(latents, metadata, stored)
 
     assert similarity.tolist() == pytest.approx([1.0, 0.0])
+
+
+def test_build_shifted_crops_requires_adjacent_grid_crop():
+    size = 8
+    image = np.zeros((1, 32, 32))
+    grid = np.arange(0, 32, size)
+    crop_starts = pd.DataFrame(
+        {START_Y: np.repeat(grid, len(grid)), START_X: np.tile(grid, len(grid))}
+    )
+    # remove the adjacent crop of (8, 8) from the grid
+    crop_starts = crop_starts[~((crop_starts[START_Y] == 8) & (crop_starts[START_X] == 16))]
+
+    _, metadata = build_shifted_crops(
+        image, image, crop_starts, crop_size=size, shift_distances=[1]
+    )
+
+    assert set(zip(metadata[START_Y], metadata[START_X], strict=True)) == {(16, 8), (16, 16)}
