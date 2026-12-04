@@ -18,8 +18,9 @@ def main(
     by each shift distance in +x, -x, +y, and -y on the same preprocessed field of view. It projects
     each latent vector onto the PCA used by the pipeline and compares the PCs to those of the
     unshifted crop. As references, it also compares the same crop in the next frame and the adjacent
-    grid crops (one crop width away in each direction). Changes are reported as a percent of each
-    PC's standard deviation over the PCA fit data.
+    grid crop. We choose to take the adjacent crop only in +x (one crop width to the right), as one
+    neighbor per crop is enough for this comparison. Changes are reported as a percent of each PC's
+    standard deviation over the PCA fit data.
 
     For each dataset, the workflow selects positions and an early, a middle, and a late timepoint
     that have a next frame, loads and preprocesses both frames, builds the crops, and encodes and

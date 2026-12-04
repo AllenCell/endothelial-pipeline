@@ -35,7 +35,7 @@ CROP_KIND_NEXT_FRAME = "next_frame"
 """Crop kind for the same grid crop in the next frame."""
 
 CROP_KIND_NEIGHBOR = "neighbor"
-"""Crop kind for an adjacent grid crop (shifted by one crop width)."""
+"""Crop kind for the adjacent grid crop (shifted by one crop width in +x)."""
 
 SHIFT_DIRECTIONS: dict[str, tuple[int, int]] = {
     "+x": (0, 1),
@@ -134,10 +134,13 @@ def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame
     """
     Get the offset of every crop variant relative to its unshifted grid crop.
 
-    The variants are the unshifted crop, the crop shifted by each shift distance, the same crop in
-    the next frame, and the adjacent crop (shifted by one crop width). Shifted and adjacent crops
-    are taken in every direction in `SHIFT_DIRECTIONS`. Rows are in this order, which is also the
-    plot order.
+    The variants are the unshifted crop, the crop shifted by each shift distance in every direction
+    in `SHIFT_DIRECTIONS`, the same crop in the next frame, and the adjacent crop. Rows are in this
+    order, which is also the plot order.
+
+    The adjacent crop is only taken in +x (one crop width to the right). This is a choice for the
+    comparison: one neighbor per crop is enough as a reference for how much the PCs change between
+    different crops.
 
     Parameters
     ----------
@@ -153,17 +156,14 @@ def get_crop_offsets(shift_distances: list[int], crop_size: int) -> pd.DataFrame
         (0 for the selected frame, 1 for the next frame).
     """
 
-    def shifted(kind: str, distance: int) -> list[tuple]:
-        return [
-            (kind, direction, distance, step_y * distance, step_x * distance, 0)
-            for direction, (step_y, step_x) in SHIFT_DIRECTIONS.items()
-        ]
-
     rows = [(CROP_KIND_BASE, "", 0, 0, 0, 0)]
     for distance in sorted(shift_distances):
-        rows += shifted(CROP_KIND_SHIFT, distance)
-    rows += [(CROP_KIND_NEXT_FRAME, "", 0, 0, 0, 1)]
-    rows += shifted(CROP_KIND_NEIGHBOR, crop_size)
+        for direction, (step_y, step_x) in SHIFT_DIRECTIONS.items():
+            rows.append(
+                (CROP_KIND_SHIFT, direction, distance, step_y * distance, step_x * distance, 0)
+            )
+    rows.append((CROP_KIND_NEXT_FRAME, "", 0, 0, 0, 1))
+    rows.append((CROP_KIND_NEIGHBOR, "+x", crop_size, 0, crop_size, 0))
 
     return pd.DataFrame(
         rows, columns=["kind", "direction", "shift", "offset_y", "offset_x", "frame"]

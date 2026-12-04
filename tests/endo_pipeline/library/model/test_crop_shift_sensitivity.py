@@ -55,11 +55,11 @@ def test_build_shifted_crops():
         (16, 8),
         (16, 16),
     }
-    # per grid crop: base, next frame, four directions per distance, four neighbors
-    assert crops.shape == (4 * (1 + 1 + 4 * 2 + 4), 1, size, size)
+    # per grid crop: base, next frame, four directions per distance, one neighbor in +x
+    assert crops.shape == (4 * (1 + 1 + 4 * 2 + 1), 1, size, size)
     assert metadata["kind"].value_counts().to_dict() == {
         CROP_KIND_SHIFT: 4 * 8,
-        CROP_KIND_NEIGHBOR: 4 * 4,
+        CROP_KIND_NEIGHBOR: 4,
         CROP_KIND_BASE: 4,
         CROP_KIND_NEXT_FRAME: 4,
     }
@@ -79,8 +79,7 @@ def test_build_shifted_crops():
     assert top_left(CROP_KIND_NEXT_FRAME) == 100 * 8 + 16 + 0.5
     assert top_left(CROP_KIND_SHIFT, "+x", 2) == 100 * 8 + 18
     assert top_left(CROP_KIND_SHIFT, "-y", 1) == 100 * 7 + 16
-    assert top_left(CROP_KIND_NEIGHBOR, "-x", size) == 100 * 8 + 8
-    assert top_left(CROP_KIND_NEIGHBOR, "+y", size) == 100 * 16 + 16
+    assert top_left(CROP_KIND_NEIGHBOR, "+x", size) == 100 * 8 + 16 + size
 
 
 @pytest.fixture
