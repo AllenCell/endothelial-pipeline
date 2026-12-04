@@ -83,7 +83,8 @@ def test_build_shifted_crops():
     assert top_left(CROP_KIND_NEIGHBOR, "+y", size) == 100 * 16 + 16
 
 
-def make_crop_pcs():
+@pytest.fixture
+def crop_pcs():
     key = {
         Column.DATASET: "dataset",
         Column.POSITION: 0,
@@ -101,8 +102,8 @@ def make_crop_pcs():
     return pd.DataFrame(rows)
 
 
-def test_calculate_crop_shift_deltas():
-    deltas = calculate_crop_shift_deltas(make_crop_pcs(), ["pc_1"], np.array([2.0]))
+def test_calculate_crop_shift_deltas(crop_pcs):
+    deltas = calculate_crop_shift_deltas(crop_pcs, ["pc_1"], np.array([2.0]))
 
     assert CROP_KIND_BASE not in set(deltas["kind"])
     assert deltas["pct_sd_pc_1"].tolist() == [25.0, 50.0, 50.0, 100.0]
