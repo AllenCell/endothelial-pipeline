@@ -109,7 +109,7 @@ def test_calculate_crop_shift_deltas(crop_pcs):
     assert deltas["pct_sd_pc_1"].tolist() == [25.0, 50.0, 50.0, 100.0]
 
     summary = summarize_crop_shift_deltas(deltas, ["pc_1"])
-    assert summary["condition"].tolist() == ["1 px", "next frame", "adjacent crop (128 px)"]
+    assert summary["condition"].tolist() == ["1 px", "next frame", "adjacent crop"]
     assert summary["num_crops"].tolist() == [2, 1, 1]
     assert summary["median_pct_sd"].tolist() == pytest.approx([37.5, 50.0, 100.0])
 

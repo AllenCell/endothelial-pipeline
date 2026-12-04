@@ -325,7 +325,7 @@ def get_crop_condition_label(kind: str, shift: int) -> str:
     if kind == CROP_KIND_NEXT_FRAME:
         return "next frame"
     if kind == CROP_KIND_NEIGHBOR:
-        return f"adjacent crop ({shift} px)"
+        return "adjacent crop"
     raise ValueError(f"No condition label for crop kind '{kind}'")
 
 
