@@ -62,7 +62,7 @@ def get_param_sweep_run_name(bin_width: float, kernel_bandwidth: float) -> str:
 
 def get_binwidth_bandwidth_dict(
     bin_width: float, kernel_bandwidth: float
-) -> tuple[dict[Column.DiffAEData, float], dict[Column.DiffAEData, float]]:
+) -> tuple[dict[str, float], dict[str, float]]:
     """
     Get dictionaries of bin widths and kernel bandwidths for the provided parameters propagating the
     provided bin width and kernel bandwidth to all entries in `BIN_WIDTHS_DYNAMICS` and
@@ -80,8 +80,10 @@ def get_binwidth_bandwidth_dict(
     :
         Dictionaries of bin widths and kernel bandwidths.
     """
-    bin_widths = dict.fromkeys(BIN_WIDTHS_DYNAMICS.keys(), bin_width)
-    kernel_bandwidths = dict.fromkeys(KERNEL_BANDWIDTHS_DYNAMICS.keys(), kernel_bandwidth)
+    bin_widths: dict[str, float] = dict.fromkeys(BIN_WIDTHS_DYNAMICS.keys(), bin_width)
+    kernel_bandwidths: dict[str, float] = dict.fromkeys(
+        KERNEL_BANDWIDTHS_DYNAMICS.keys(), kernel_bandwidth
+    )
     return bin_widths, kernel_bandwidths
 
 
@@ -91,6 +93,25 @@ def upload_bootstrapped_fixed_points_to_fms(
     patch_type: PatchType = "grid_based",
     overwrite_fmsids: bool = True,
 ):
+    """
+    Upload bootstrapped fixed points for one sweep condition to FMS.
+
+    Assumes bootstrapping was run on all `DYNAMICS_COLUMN_NAMES` (the only
+    option the sweep supports), so the manifest name has no columns suffix.
+    If the sweep is extended to column subsets, this name must include the
+    sorted columns, as in `bootstrap_fixed_points.main()`.
+
+    Parameters
+    ----------
+    output_file_name_suffix
+        Suffix identifying the sweep condition (from `get_param_sweep_run_name`).
+    dataset_name
+        Name of the dataset to upload results for.
+    patch_type
+        Patch type used to calculate the features.
+    overwrite_fmsids
+        True to re-upload results that already have an FMS ID, False to skip them.
+    """
     name_prefix = BOOTSTRAPPING_MANIFEST_NAMES[patch_type]
     name_suffix = "demo" if DEMO_MODE else ""
     bootstrap_results_manifest_name = "_".join(

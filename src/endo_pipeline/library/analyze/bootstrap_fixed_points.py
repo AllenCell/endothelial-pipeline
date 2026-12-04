@@ -151,6 +151,12 @@ def run_flow_field_and_fixed_points(
         trajectories, displacements, bins=bins, dt=TIME_STEP_IN_HOURS, kernel=kernels
     )[0]
 
+    # Ensure drift_coeffs always has a trailing components dimension (shape
+    # ..., N) so that the 1D case (single column) is handled the same as
+    # multi-dimensional cases (consistent with `compute_drift_vector_field`).
+    if drift_coeffs.ndim == 1:
+        drift_coeffs = drift_coeffs[:, np.newaxis]
+
     extrapolated_vf = compute_extrapolated_vector_field(
         drift_coeffs, centers, method="linear", for_vtk_files=False
     )
