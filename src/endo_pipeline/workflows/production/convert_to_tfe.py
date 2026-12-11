@@ -104,6 +104,7 @@ def main(
         generate_tfe_frames,
         get_cdh5_seg_data_for_tfe,
         get_grid_seg_data_for_tfe,
+        get_image_size_for_position,
     )
     from endo_pipeline.manifests import load_image_manifest
     from endo_pipeline.settings.tfe import TFE_IMAGE_MANIFEST_NAME_MAP
@@ -166,8 +167,10 @@ def main(
                 logger.warning("Segmentation '%s' is not supported by this workflow.", segmentation)
                 continue
 
-            # Build the full TFE dataset
-            build_tfe_dataset(writer, data)
+            # Build the full TFE dataset, using the actual image size so frame
+            # dimensions are correct for datasets with smaller fields of view
+            image_size = get_image_size_for_position(dataset_config, position)
+            build_tfe_dataset(writer, data, image_size=image_size)
 
 
 if __name__ == "__main__":

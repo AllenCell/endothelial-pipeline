@@ -38,6 +38,7 @@ from endo_pipeline.manifests import (
     ImageManifest,
     get_dataframe_location_for_dataset,
     get_image_location_for_dataset,
+    get_zarr_location_for_position,
     load_dataframe_manifest,
 )
 from endo_pipeline.settings.column_metadata import COLUMN_METADATA, ColumnType
@@ -288,13 +289,31 @@ def add_dynamic_features_with_filtering(df: pd.DataFrame) -> pd.DataFrame:
     return df_result
 
 
+def get_image_size_for_position(dataset: DatasetConfig, position: int) -> tuple[int, int]:
+    """
+    Get (X, Y) size in pixels of the raw zarr image at resolution level 0.
+
+    The field of view is not fixed across datasets: datasets collected after
+    the 3i microscope was reassembled have slightly smaller images.
+    """
+
+    image = load_image(get_zarr_location_for_position(dataset, position), read=False)
+    return image.dims.X, image.dims.Y
+
+
 def build_tfe_dataset(
     writer: ColorizerDatasetWriter,
     data: pd.DataFrame,
     features: list[ColumnNameType] = TFE_FEATURES,
     backdrops: list[str] = TFE_BACKDROP_TYPES,
+    image_size: tuple[int, int] = (IMG_SHAPE_RESOLUTION_0_3i_X, IMG_SHAPE_RESOLUTION_0_3i_Y),
 ):
-    """Build TFE dataset from given feature data."""
+    """
+    Build TFE dataset from given feature data.
+
+    The image size is the (X, Y) size in pixels of the full resolution image,
+    used to set the physical frame dimensions.
+    """
 
     # Add backdrop paths to data
     backdrop_column_names = []
@@ -398,8 +417,8 @@ def build_tfe_dataset(
     writer.set_frame_paths(generate_frame_paths(max_frame + 1))
     writer.write_manifest(
         metadata=ColorizerMetadata(
-            frame_width=IMG_SHAPE_RESOLUTION_0_3i_X * PIXEL_SIZE_3i_20x,
-            frame_height=IMG_SHAPE_RESOLUTION_0_3i_Y * PIXEL_SIZE_3i_20x,
+            frame_width=image_size[0] * PIXEL_SIZE_3i_20x,
+            frame_height=image_size[1] * PIXEL_SIZE_3i_20x,
             frame_units=f"{Unicode.MU}m",
             frame_duration_sec=TIME_STEP_IN_MINUTES * 60,
         )
