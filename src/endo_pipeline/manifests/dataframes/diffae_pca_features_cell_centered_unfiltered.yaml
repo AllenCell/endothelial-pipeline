@@ -645,3 +645,27 @@ locations:
     fmsid: 594808fa5ee74c1f8876f3c58f3af669
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_pca_features_cell_centered_unfiltered/20260304_56c81f459d8e46eabd74cc2147b85f49.parquet
+  20250224_20X:
+    fmsid: 3724782dc2ac4d46a846fd39a6f1d7c4
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/calculate_pca_features/20250224_20X_cell_centered_pca.parquet
+    s3uri: null
+  20260316_20X:
+    fmsid: 8f1bd22765ff427b9473f006dbf780a6
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/calculate_pca_features/20260316_20X_cell_centered_pca.parquet
+    s3uri: null
+  20260318_20X:
+    fmsid: 04e1c2b6ffa34ea2a713ac899e77e4c7
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/calculate_pca_features/20260318_20X_cell_centered_pca.parquet
+    s3uri: null
+  20260323_20X:
+    fmsid: f41353776904460eb901f89b7cf37840
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/calculate_pca_features/20260323_20X_cell_centered_pca.parquet
+    s3uri: null
+  20261021_20X:
+    fmsid: 946e65315f974bc4884fe32d623582ed
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/calculate_pca_features/20261021_20X_cell_centered_pca.parquet
+    s3uri: null
+  20261028_20X:
+    fmsid: 56d7d895dca34b3cae50dfc660d83a99
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/calculate_pca_features/20261028_20X_cell_centered_pca.parquet
+    s3uri: null
