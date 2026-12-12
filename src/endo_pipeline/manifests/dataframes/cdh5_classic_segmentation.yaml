@@ -137,3 +137,27 @@ locations:
     fmsid: c763c45d857f4f5f9af0e48d7009676f
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/cdh5_classic_segmentation/20260304_56c81f459d8e46eabd74cc2147b85f49.parquet
+  20250224_20X:
+    fmsid: 194f77f483b64e68aaf0d86e2ec3f825
+    path: null
+    s3uri: null
+  20261028_20X:
+    fmsid: 77997223af0a4aa09da02e0df9708962
+    path: null
+    s3uri: null
+  20261021_20X:
+    fmsid: 837d581919144d819e48c5f546eb085a
+    path: null
+    s3uri: null
+  20260316_20X:
+    fmsid: 040d594a7a544b21b6392df7acac7fed
+    path: null
+    s3uri: null
+  20260318_20X:
+    fmsid: 885714ad95d54b9bbd9c1232f566330c
+    path: null
+    s3uri: null
+  20260323_20X:
+    fmsid: 8eb1c163cb27413597bdbf2e7dffd8e1
+    path: null
+    s3uri: null

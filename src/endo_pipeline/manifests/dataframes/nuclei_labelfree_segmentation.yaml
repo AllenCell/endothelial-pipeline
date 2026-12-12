@@ -139,3 +139,27 @@ locations:
     fmsid: a118497d31c046a184d6aa2527518242
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/nuclei_labelfree_segmentation/20260304_56c81f459d8e46eabd74cc2147b85f49.parquet
+  20250224_20X:
+    fmsid: 8a6d1f597def4f1caf89c11894d93f75
+    path: null
+    s3uri: null
+  20260316_20X:
+    fmsid: 7ee3db2f9a1d456d9947a7a99ebdbad0
+    path: null
+    s3uri: null
+  20260318_20X:
+    fmsid: deff53511478407aa805fc18eeb6ae4a
+    path: null
+    s3uri: null
+  20260323_20X:
+    fmsid: 8da47550ea95455ead8a44cd453bd100
+    path: null
+    s3uri: null
+  20261021_20X:
+    fmsid: 96e2e8be69664549a095608237b4f6bc
+    path: null
+    s3uri: null
+  20261028_20X:
+    fmsid: 903b83ff53da43e3ada7fa5c1b0eb04b
+    path: null
+    s3uri: null

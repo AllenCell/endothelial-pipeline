@@ -2,7 +2,9 @@ name: diffae_evaluation_dataframe_cell_centered
 workflow: create_diffae_eval_dataframe
 parameters:
   patch_type: cell_centered
-  z_slice_offsets: [4, 11]
+  z_slice_offsets:
+  - 4
+  - 11
 columns:
   path: Path to source image file for model training and evaluation
   T: Timepoint (frame number) to use when loading images for model training and evaluation
@@ -127,3 +129,27 @@ locations:
     fmsid: 84a2c6d52521401fb493aa644655b5e2
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_evaluation_dataframe_cell_centered/20260304_56c81f459d8e46eabd74cc2147b85f49.parquet
+  20250224_20X:
+    fmsid: null
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/model_eval_dataframes/dataset_20250224_20X_cell_centered_z_stack_4_11.parquet
+    s3uri: null
+  20260316_20X:
+    fmsid: null
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/model_eval_dataframes/dataset_20260316_20X_cell_centered_z_stack_4_11.parquet
+    s3uri: null
+  20260318_20X:
+    fmsid: null
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/model_eval_dataframes/dataset_20260318_20X_cell_centered_z_stack_4_11.parquet
+    s3uri: null
+  20260323_20X:
+    fmsid: null
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/model_eval_dataframes/dataset_20260323_20X_cell_centered_z_stack_4_11.parquet
+    s3uri: null
+  20261021_20X:
+    fmsid: null
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/model_eval_dataframes/dataset_20261021_20X_cell_centered_z_stack_4_11.parquet
+    s3uri: null
+  20261028_20X:
+    fmsid: null
+    path: /allen/aics/users/serge.parent/cellsmap/results/2026-12-09/model_eval_dataframes/dataset_20261028_20X_cell_centered_z_stack_4_11.parquet
+    s3uri: null
