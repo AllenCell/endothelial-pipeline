@@ -1,6 +1,5 @@
 import logging
 from functools import partial
-from multiprocessing import Pool
 from pathlib import Path
 from typing import Protocol
 
@@ -13,7 +12,6 @@ from colorizer_data.converter import ConverterConfig, _write_backdrops, _write_d
 from colorizer_data.types import ColorizerMetadata
 from colorizer_data.utils import generate_frame_paths
 from pandas.api.types import is_integer_dtype
-from tqdm import tqdm
 
 from endo_pipeline.configs import (
     DatasetConfig,
@@ -27,6 +25,7 @@ from endo_pipeline.library.analyze.live_data_manifest.lib_make_seg_feats_manifes
 from endo_pipeline.library.analyze.migration_coherence.optical_flow_feature import (
     add_optical_flow_features,
 )
+from endo_pipeline.library.process.general_image_preprocessing import process_task_queue
 from endo_pipeline.library.process.image_processing import (
     convert_to_uint8,
     load_processed_bf_image,
@@ -68,6 +67,16 @@ from endo_pipeline.settings.workflow_defaults import (
 
 logger = logging.getLogger(__name__)
 
+TFE_POOL_MAX_TASKS_PER_CHILD = 50
+"""Number of timepoints each worker process handles before it is replaced."""
+
+TFE_POOL_START_METHOD = "spawn"
+"""
+Start method for TFE worker processes. Workers are spawned rather than forked
+because the workflow loads data in the main process between positions, and
+forked workers can deadlock on locks inherited from its background threads.
+"""
+
 
 class BackdropImageLoader(Protocol):
     """Backdrop image loader signature."""
@@ -90,20 +99,22 @@ def generate_tfe_frames(
     dataset: DatasetConfig,
     position: int,
     timepoints: int,
+    num_workers: int = 1,
 ) -> None:
-    """Generate TFE frames for dataset in parallel."""
+    """Generate TFE frames for dataset, in parallel if num_workers > 1."""
 
     location = get_image_location_for_dataset(manifest, dataset, position)
     make_frame_for_image = partial(generate_tfe_frame, location=location, writer=writer)
 
-    with Pool() as pool:
-        list(
-            tqdm(
-                pool.imap(make_frame_for_image, range(timepoints)),
-                desc="Generating frames",
-                total=timepoints,
-            )
-        )
+    process_task_queue(
+        make_frame_for_image,
+        list(range(timepoints)),
+        description="Generating frames",
+        num_processes=num_workers,
+        chunksize=1,
+        start_method=TFE_POOL_START_METHOD,
+        max_tasks_per_child=TFE_POOL_MAX_TASKS_PER_CHILD,
+    )
 
 
 def generate_tfe_backdrop(
@@ -124,8 +135,9 @@ def generate_tfe_backdrops(
     timepoints: int,
     output_dir: Path,
     backdrop_types: list[str] = TFE_BACKDROP_TYPES,
+    num_workers: int = 1,
 ) -> None:
-    """Generate backdrop images for TFE."""
+    """Generate backdrop images for TFE, in parallel if num_workers > 1."""
 
     # Partially initialize backdrop image loader methods with shared arguments.
     # The only remaining argument needed is timepoint.
@@ -156,14 +168,15 @@ def generate_tfe_backdrops(
             output_dir=output_dir,
         )
 
-        with Pool() as pool:
-            list(
-                tqdm(
-                    pool.imap(make_backdrop_for_image, range(timepoints)),
-                    desc=f"Generating '{backdrop_type}' backdrop",
-                    total=timepoints,
-                )
-            )
+        process_task_queue(
+            make_backdrop_for_image,
+            list(range(timepoints)),
+            description=f"Generating '{backdrop_type}' backdrop",
+            num_processes=num_workers,
+            chunksize=1,
+            start_method=TFE_POOL_START_METHOD,
+            max_tasks_per_child=TFE_POOL_MAX_TASKS_PER_CHILD,
+        )
 
 
 def get_grid_seg_data_for_tfe(

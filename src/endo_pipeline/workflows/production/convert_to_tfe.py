@@ -17,7 +17,7 @@ def main(
     """
     Convert dataset images and features into TFE format.
 
-    #visualization #tfe #test-ready
+    #visualization #tfe #test-ready #workers
 
     This workflow processes the specified datasets and positions to the format
     used by Timelapse Feature Explorer (TFE).
@@ -64,6 +64,15 @@ def main(
     - `bf_std_dev` = standard deviation project of the brightfield image
     - `gfp_max_proj`= max project of the GFP image
 
+    ## Worker processes
+
+    Frames and backdrops are generated one timepoint per task. Set the number
+    of worker processes with `--num-workers` (`-n`); if not provided, tasks run
+    in series. We recommend `--num-workers 16`. Workers are started with the
+    "spawn" method so they do not inherit locks from the main process, and each
+    worker is replaced after a fixed number of timepoints to limit memory
+    growth.
+
     ## Dataset collection
 
     If datasets are not provided, the workflow will use datasets in the
@@ -95,7 +104,7 @@ def main(
 
     from colorizer_data import ColorizerDatasetWriter
 
-    from endo_pipeline.cli import DEMO_MODE
+    from endo_pipeline.cli import DEMO_MODE, NUM_WORKERS
     from endo_pipeline.configs import get_datasets_in_collection, load_dataset_config
     from endo_pipeline.io import get_output_path
     from endo_pipeline.library.visualize.tfe import (
@@ -149,14 +158,27 @@ def main(
             # Generate (or regenerate) frames if selected
             if generate_frames:
                 logger.info("Generating frames for '%s' position '%d'", dataset_name, position)
-                generate_tfe_frames(writer, image_manifest, dataset_config, position, timepoints)
+                generate_tfe_frames(
+                    writer,
+                    image_manifest,
+                    dataset_config,
+                    position,
+                    timepoints,
+                    num_workers=NUM_WORKERS or 1,
+                )
 
             # Generate (or regenerate) backdrops if selected
             if generate_backdrops:
                 logger.info("Generating backdrops for '%s' position '%d'", dataset_name, position)
                 backdrop_dir = writer.outpath / "backdrops"
                 backdrop_dir.mkdir(parents=True, exist_ok=True)
-                generate_tfe_backdrops(dataset_config, position, timepoints, backdrop_dir)
+                generate_tfe_backdrops(
+                    dataset_config,
+                    position,
+                    timepoints,
+                    backdrop_dir,
+                    num_workers=NUM_WORKERS or 1,
+                )
 
             # Get feature data
             if segmentation == "grid":

@@ -1,8 +1,8 @@
 import logging
+import multiprocessing
 from collections.abc import Callable, Sequence
-from multiprocessing import Pool
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -137,6 +137,8 @@ def run_task_queue_with_multiprocessing(
     description: str,
     num_processes: int,
     chunksize: int,
+    start_method: Literal["fork", "spawn", "forkserver"] | None = None,
+    max_tasks_per_child: int | None = None,
 ) -> None:
     """
     Process tasks in queue with multiprocessing.
@@ -153,10 +155,18 @@ def run_task_queue_with_multiprocessing(
         Number of processes to use.
     chunksize
         Number of items from queue to send to each process.
+    start_method
+        Method used to start worker processes. Use None for the platform
+        default ("fork" on Linux). See `process_task_queue` for when to use
+        "spawn".
+    max_tasks_per_child
+        Number of tasks each worker handles before it is replaced with a new
+        worker. Use None to keep workers for the whole queue.
     """
 
     logger.info("Starting multiprocessing...")
-    with Pool(processes=num_processes) as pool:
+    mp_context = multiprocessing.get_context(start_method)
+    with mp_context.Pool(processes=num_processes, maxtasksperchild=max_tasks_per_child) as pool:
         list(
             tqdm(
                 pool.imap(task, queue, chunksize=chunksize),
@@ -193,12 +203,20 @@ def process_task_queue(
     description: str,
     num_processes: int,
     chunksize: int,
+    start_method: Literal["fork", "spawn", "forkserver"] | None = None,
+    max_tasks_per_child: int | None = None,
 ) -> None:
     """
     Process tasks in queue in series or with multiprocessing.
 
     If requesting more than one process, use multiprocessing. Otherwise, process
     the task queue in series.
+
+    The default start method on Linux forks the parent process. Forked workers
+    inherit any locks held by the parent's background threads (e.g. from dask,
+    zarr, or S3 loading) and can deadlock on their first task. If the parent
+    process has already loaded data before the queue starts, use
+    `start_method="spawn"`; task and queue items must then be picklable.
 
     Parameters
     ----------
@@ -212,10 +230,24 @@ def process_task_queue(
         Number of processes to use.
     chunksize
         Number of items from queue to send to each process.
+    start_method
+        Method used to start worker processes. Use None for the platform
+        default.
+    max_tasks_per_child
+        Number of tasks each worker handles before it is replaced with a new
+        worker. Use None to keep workers for the whole queue.
     """
 
     if num_processes > 1:
-        run_task_queue_with_multiprocessing(task, queue, description, num_processes, chunksize)
+        run_task_queue_with_multiprocessing(
+            task,
+            queue,
+            description,
+            num_processes,
+            chunksize,
+            start_method=start_method,
+            max_tasks_per_child=max_tasks_per_child,
+        )
     else:
         run_task_queue_in_series(task, queue, description)
 
