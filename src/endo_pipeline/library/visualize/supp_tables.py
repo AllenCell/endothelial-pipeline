@@ -180,7 +180,6 @@ def get_dataset_stats(
     except (FileNotFoundError, KeyError):
         pass
 
-
     diff_batch_str = (
         "-"
         if dataset_config.differentiation_batch is None
