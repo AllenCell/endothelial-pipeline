@@ -622,18 +622,45 @@ def add_error_bar_bounds(df: pd.DataFrame, column_name: "ColumnNameType | str") 
 
 def draw_error_bar_markers(
     ax: Axes,
-    x_values,
-    y_values,
-    colors,
-    markers,
-    lower_bounds,
-    upper_bounds,
+    x_values: pd.Series | list[float],
+    y_values: pd.Series,
+    colors: list,
+    markers: list,
+    lower_bounds: pd.Series,
+    upper_bounds: pd.Series,
     marker_size_plot: float,
     capsize_scale: float,
     alpha: float | None = None,
     zorder: float = 3,
 ) -> None:
-    """Draw one marker with error bars for each point."""
+    """
+    Draw one marker with error bars for each point.
+
+    Parameters
+    ----------
+    ax
+        Axes instance for plotting.
+    x_values
+        X-coordinates of points to plot.
+    y_values
+        Y-coordinates of points to plot.
+    colors
+        List of colors for the markers.
+    markers
+        List of marker styles for the points.
+    lower_bounds
+        Lower bounds for the error bars on each point.
+    upper_bounds
+        Upper bounds for the error bars on each point.
+    marker_size_plot
+        Size of the markers in the plot.
+    capsize_scale
+        Scale factor for the error bar caps.
+    alpha
+        Transparency level for the markers and error bars.
+    zorder
+        Z-order for the markers and error bars.
+    """
 
     for x, y, color, marker, lower, upper in zip(
         x_values, y_values, colors, markers, lower_bounds, upper_bounds, strict=True
