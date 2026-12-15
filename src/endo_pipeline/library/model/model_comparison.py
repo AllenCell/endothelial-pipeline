@@ -3,20 +3,17 @@
 import logging
 from typing import Literal, NamedTuple
 
-import colorcet
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 from omegaconf import DictConfig
 from scipy.stats import circmean, pearsonr
-from skimage.color import label2rgb
-from skimage.exposure import rescale_intensity
 from skimage.measure import regionprops
 from skimage.metrics import structural_similarity as ssim
 from skimage.transform import pyramid_expand
 
 from endo_pipeline.configs import load_dataset_config
-from endo_pipeline.io import get_output_path, load_dataframe, load_image
+from endo_pipeline.io import load_dataframe, load_image
 from endo_pipeline.library.process.cdh5_preprocessing import (
     generate_segmentations,
     get_thresholds,
@@ -24,7 +21,6 @@ from endo_pipeline.library.process.cdh5_preprocessing import (
     split_multinucleate_regions,
 )
 from endo_pipeline.library.process.image_processing import crop_image
-from endo_pipeline.library.visualize.figure_utils import plot_image_thumbnail
 from endo_pipeline.library.visualize.model_inputs.image_preprocessing_steps import (
     apply_img_transforms,
     create_data_dict_loaded_image,
@@ -866,56 +862,3 @@ def calculate_structure_aware_crop_stats(
         crop_stats_df[Column.DiffAEData.MODEL_MANIFEST] == baseline_model_manifest_name
     )
     return crop_stats_df[~is_baseline | is_baseline_model]
-
-
-def plot_image_validation(
-    example_name: str,
-    img: np.ndarray,
-    img_nuc_seg: np.ndarray,
-    img_seg: np.ndarray | None,
-) -> None:
-    """
-    Plot validation images of an image, the nuclear segmentation overlaid on the image, and the
-    cell segmentation of the image (if available).
-
-    Parameters
-    ----------
-    example_name
-        Name of the example.
-    img
-        Image.
-    img_nuc_seg
-        Nuclear segmentation.
-    img_seg
-        Cell segmentation of the image, or None if segmentation failed.
-    """
-    output_path = get_output_path(__file__, "segmentation_validation")
-    cmap = colorcet.cm.glasbey_bw
-    plot_image_thumbnail(
-        img.squeeze(),
-        f"{example_name}_img",
-        output_path=output_path,
-        figsize=(2, 2),
-    )
-    overlay = label2rgb(
-        label=img_nuc_seg.squeeze(),
-        image=rescale_intensity(img.squeeze(), out_range="uint8"),
-        bg_label=0,
-        alpha=0.5,
-    )
-    plot_image_thumbnail(
-        overlay,
-        f"{example_name}_nuc_seg_on_img",
-        output_path=output_path,
-        figsize=(2, 2),
-        image_colormap=cmap,
-    )
-
-    if img_seg is not None:
-        plot_image_thumbnail(
-            img_seg.squeeze(),
-            f"{example_name}_img_seg",
-            output_path=output_path,
-            figsize=(2, 2),
-            image_colormap=cmap,
-        )

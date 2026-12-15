@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
+import colorcet
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -10,10 +11,13 @@ import seaborn as sns
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import AutoMinorLocator
+from skimage.color import label2rgb
+from skimage.exposure import rescale_intensity
 
 from endo_pipeline.configs import load_dataset_config
 from endo_pipeline.io.output import save_plot_to_path
 from endo_pipeline.library.visualize.columns import get_label_for_column
+from endo_pipeline.library.visualize.figure_utils import plot_image_thumbnail
 from endo_pipeline.library.visualize.figures import figure_panel
 from endo_pipeline.settings.colors import MODEL_COMPARISON_EXAMPLE_GROUP_COLORS
 from endo_pipeline.settings.column_metadata import COLUMN_METADATA
@@ -734,3 +738,58 @@ def save_structure_aware_crop_sem_summary(
         ]
     )
     sem_summary_df.to_csv(output_path / "mean_crop_sem_summary.csv", index=False)
+
+
+def plot_image_validation(
+    example_name: str,
+    img: np.ndarray,
+    img_nuc_seg: np.ndarray,
+    img_seg: np.ndarray | None,
+    output_path: Path,
+) -> None:
+    """
+    Plot validation images of an image, the nuclear segmentation overlaid on the image, and the
+    cell segmentation of the image (if available).
+
+    Parameters
+    ----------
+    example_name
+        Name of the example.
+    img
+        Image.
+    img_nuc_seg
+        Nuclear segmentation.
+    img_seg
+        Cell segmentation of the image, or None if segmentation failed.
+    output_path
+        Directory to save the validation images to.
+    """
+    cmap = colorcet.cm.glasbey_bw
+    plot_image_thumbnail(
+        img.squeeze(),
+        f"{example_name}_img",
+        output_path=output_path,
+        figsize=(2, 2),
+    )
+    overlay = label2rgb(
+        label=img_nuc_seg.squeeze(),
+        image=rescale_intensity(img.squeeze(), out_range="uint8"),
+        bg_label=0,
+        alpha=0.5,
+    )
+    plot_image_thumbnail(
+        overlay,
+        f"{example_name}_nuc_seg_on_img",
+        output_path=output_path,
+        figsize=(2, 2),
+        image_colormap=cmap,
+    )
+
+    if img_seg is not None:
+        plot_image_thumbnail(
+            img_seg.squeeze(),
+            f"{example_name}_img_seg",
+            output_path=output_path,
+            figsize=(2, 2),
+            image_colormap=cmap,
+        )

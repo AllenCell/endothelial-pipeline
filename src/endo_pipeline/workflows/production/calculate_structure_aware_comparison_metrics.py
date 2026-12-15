@@ -92,12 +92,12 @@ def main(datasets: Datasets | None = None, save_validation_plots: bool = False):
         load_nuclei_segmentation_image,
         load_transformed_conditioning_example_image,
         load_transformed_diffusion_example_image,
-        plot_image_validation,
     )
     from endo_pipeline.library.model.model_performance import (
         denoise_with_scrambled_conditioning_input,
         denoise_with_scrambled_latent_vector,
     )
+    from endo_pipeline.library.visualize.model_comparison import plot_image_validation
     from endo_pipeline.manifests import (
         DataframeLocation,
         create_dataframe_manifest,
@@ -119,6 +119,11 @@ def main(datasets: Datasets | None = None, save_validation_plots: bool = False):
     logger = logging.getLogger(__name__)
 
     output_path = get_output_path(__file__)
+
+    # Directory for segmentation validation plots (only created if the plots are saved)
+    validation_output_path = output_path / "segmentation_validation"
+    if save_validation_plots:
+        validation_output_path.mkdir(parents=True, exist_ok=True)
 
     # Use the default structure-aware comparison datasets if no specific datasets are provided
     datasets = datasets or STRUCTURE_AWARE_COMPARISON_EXAMPLES
@@ -264,13 +269,18 @@ def main(datasets: Datasets | None = None, save_validation_plots: bool = False):
             # Save validation plots of the input image and the input image at the next timepoint
             if save_validation_plots:
                 plot_image_validation(
-                    f"{plot_name}_input", diffusion_ex, img_nuc_seg, diffusion_ex_seg
+                    f"{plot_name}_input",
+                    diffusion_ex,
+                    img_nuc_seg,
+                    diffusion_ex_seg,
+                    output_path=validation_output_path,
                 )
                 plot_image_validation(
                     f"{plot_name}_next_timepoint",
                     next_diffusion_ex,
                     img_nuc_seg,
                     next_diffusion_ex_seg,
+                    output_path=validation_output_path,
                 )
 
             # Encode conditioning image to a latent vector
@@ -341,18 +351,21 @@ def main(datasets: Datasets | None = None, save_validation_plots: bool = False):
                         denoised_ex,
                         img_nuc_seg,
                         denoised_ex_seg,
+                        output_path=validation_output_path,
                     )
                     plot_image_validation(
                         f"{seed_plot_name}_scrambled_latent",
                         scrambled_latent_control,
                         img_nuc_seg,
                         scrambled_latent_control_seg,
+                        output_path=validation_output_path,
                     )
                     plot_image_validation(
                         f"{seed_plot_name}_scrambled_image",
                         scrambled_image_control,
                         img_nuc_seg,
                         scrambled_image_control_seg,
+                        output_path=validation_output_path,
                     )
 
                 # Calculate comparison metrics between the input image vs. the denoised image, and
