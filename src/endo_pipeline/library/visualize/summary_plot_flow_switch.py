@@ -10,7 +10,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.patches import Patch
 
-from endo_pipeline.configs import DatasetConfig, load_dataset_config
+from endo_pipeline.configs import DatasetConfig, get_datasets_in_collection, load_dataset_config
 from endo_pipeline.io import join_sorted_strings, save_plot_to_path
 from endo_pipeline.library.visualize.figures import figure_panel
 from endo_pipeline.library.visualize.summary_plot import (
@@ -25,6 +25,7 @@ from endo_pipeline.library.visualize.summary_plot import (
     format_value_axis,
     sort_and_categorize_datasets,
 )
+from endo_pipeline.manifests import DataframeManifest, check_dataset_has_dataframes
 from endo_pipeline.settings.column_metadata import COLUMN_METADATA
 from endo_pipeline.settings.column_names import ColumnName
 from endo_pipeline.settings.figures import FONTSIZE_MEDIUM, FONTSIZE_XSMALL, MAX_FIGURE_WIDTH
@@ -291,6 +292,36 @@ def _plot_points(
             alpha=alpha,
             zorder=zorder,
         )
+
+
+def get_flow_switch_background_datasets(
+    required_dataframe_manifests: list[DataframeManifest],
+    background_collection: str = "shear_stress",
+) -> list[str]:
+    """
+    Return a list of dataset names to be used as the background for flow switch
+    plots.
+
+    Parameters
+    ----------
+    required_dataframe_manifests
+        List of dataframe manifests that must have data for a dataset to be
+        included.
+    background_collection
+        Name of the collection from which to retrieve background datasets.
+
+    Returns
+    -------
+    :
+        List of dataset names in the "background" dataset collection that have
+        data for all required dataframe manifests.
+    """
+    background_datasets = [
+        dataset_name
+        for dataset_name in get_datasets_in_collection(background_collection)
+        if check_dataset_has_dataframes(required_dataframe_manifests, dataset_name)
+    ]
+    return background_datasets
 
 
 @figure_panel("Flow switch summary plot.")

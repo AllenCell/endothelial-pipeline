@@ -53,7 +53,10 @@ def main(background_alpha: float = 0.25) -> None:
     from endo_pipeline.library.visualize.summary_plot import (
         build_dataframe_for_fixed_point_dataset_summary,
     )
-    from endo_pipeline.library.visualize.summary_plot_flow_switch import plot_flow_switch_summaries
+    from endo_pipeline.library.visualize.summary_plot_flow_switch import (
+        get_flow_switch_background_datasets,
+        plot_flow_switch_summaries,
+    )
     from endo_pipeline.manifests import check_dataset_has_dataframes, load_dataframe_manifest
     from endo_pipeline.settings.column_names import ColumnName
     from endo_pipeline.settings.manifest_names import (
@@ -88,11 +91,7 @@ def main(background_alpha: float = 0.25) -> None:
         logger.error("No flow switch datasets with the required data were found.")
         return
 
-    background_datasets = [
-        dataset_name
-        for dataset_name in get_datasets_in_collection("shear_stress")
-        if check_dataset_has_dataframes(required_dataframe_manifests, dataset_name)
-    ]
+    background_datasets = get_flow_switch_background_datasets(required_dataframe_manifests)
 
     if DEMO_MODE:
         logger.warning("DEMO MODE - Limiting to three background datasets and one regime")
