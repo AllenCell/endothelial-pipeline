@@ -1,7 +1,7 @@
 import logging
 from functools import partial
 from pathlib import Path
-from typing import Protocol
+from typing import Final, Protocol
 
 import dask.array as da
 import imageio.v3 as iio
@@ -70,7 +70,7 @@ logger = logging.getLogger(__name__)
 TFE_POOL_MAX_TASKS_PER_CHILD = 50
 """Number of timepoints each worker process handles before it is replaced."""
 
-TFE_POOL_START_METHOD = "spawn"
+TFE_POOL_START_METHOD: Final = "spawn"
 """
 Start method for TFE worker processes. Workers are spawned rather than forked
 because the workflow loads data in the main process between positions, and
