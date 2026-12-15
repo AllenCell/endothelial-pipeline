@@ -44,7 +44,7 @@ SLOT_WIDTH = 0.6
 
 
 @dataclass(frozen=True)
-class _Slot:
+class SummaryPlotPosition:
     """One position on the x axis of the flow switch summary plot."""
 
     key: str
@@ -70,7 +70,7 @@ class _Slot:
 
 def _build_background_slots(
     df_background: pd.DataFrame, dataset_configs: dict[str, DatasetConfig]
-) -> list[_Slot]:
+) -> list[SummaryPlotPosition]:
     """Build one slot per background dataset, ordered as in replicate mode."""
 
     _, ordered_datasets, _ = sort_and_categorize_datasets(
@@ -83,7 +83,7 @@ def _build_background_slots(
     )
 
     return [
-        _Slot(
+        SummaryPlotPosition(
             key=str(dataset),
             dataset=str(dataset),
             shear_stress_bin=dataset_configs[str(dataset)].flow_conditions[-1].shear_stress_bin,
@@ -96,7 +96,7 @@ def _build_background_slots(
 
 def _build_flow_switch_slots(
     df_flow_switch: pd.DataFrame, dataset_configs: dict[str, DatasetConfig]
-) -> list[_Slot]:
+) -> list[SummaryPlotPosition]:
     """Build one slot per flow condition of each flow switch dataset with fixed points."""
 
     slots = []
@@ -105,7 +105,7 @@ def _build_flow_switch_slots(
         for index, flow_condition in enumerate(dataset_configs[dataset].flow_conditions):
             if (df_dataset[ColumnName.SHEAR_STRESS] == flow_condition.shear_stress).any():
                 slots.append(
-                    _Slot(
+                    SummaryPlotPosition(
                         key=f"{dataset}|{index}",
                         dataset=dataset,
                         shear_stress_bin=flow_condition.shear_stress_bin,
@@ -118,7 +118,7 @@ def _build_flow_switch_slots(
     return slots
 
 
-def _build_flow_switch_legend_label(flow_switch_slots: list[_Slot]) -> str:
+def _build_flow_switch_legend_label(flow_switch_slots: list[SummaryPlotPosition]) -> str:
     """
     Build legend label of the shear stress bins before and after the flow switch.
 
@@ -139,7 +139,9 @@ def _build_flow_switch_legend_label(flow_switch_slots: list[_Slot]) -> str:
     return f"{format_bins(0)} to {format_bins(1)}"
 
 
-def _combine_slots(background_slots: list[_Slot], flow_switch_slots: list[_Slot]) -> list[_Slot]:
+def _combine_slots(
+    background_slots: list[SummaryPlotPosition], flow_switch_slots: list[SummaryPlotPosition]
+) -> list[SummaryPlotPosition]:
     """
     Insert flow switch slots into the background slots.
 
@@ -167,7 +169,7 @@ def _combine_slots(background_slots: list[_Slot], flow_switch_slots: list[_Slot]
     return slots
 
 
-def _get_points_for_slot(df: pd.DataFrame, slot: _Slot) -> pd.DataFrame:
+def _get_points_for_slot(df: pd.DataFrame, slot: SummaryPlotPosition) -> pd.DataFrame:
     """Get the fixed points belonging to a slot."""
 
     df_slot = df[df[ColumnName.DATASET] == slot.dataset]
@@ -180,7 +182,7 @@ def _draw_flow_switch_arrow(
     ax: Axes,
     df_flow_switch: pd.DataFrame,
     column_name: "ColumnNameType | str",
-    flow_switch_slots: list[_Slot],
+    flow_switch_slots: list[SummaryPlotPosition],
     positions: dict[str, float],
 ) -> None:
     """
@@ -243,7 +245,7 @@ def _draw_flow_switch_arrow(
 def _plot_points(
     ax: Axes,
     df: pd.DataFrame,
-    slots: list[_Slot],
+    slots: list[SummaryPlotPosition],
     positions: dict[str, float],
     column_name: "ColumnNameType | str",
     scalar_mappable,
