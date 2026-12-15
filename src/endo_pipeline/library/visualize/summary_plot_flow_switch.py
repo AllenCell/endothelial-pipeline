@@ -1,6 +1,7 @@
 """Methods for plotting flow switch fixed points over a cross-dataset summary."""
 
 import logging
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -10,8 +11,9 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.patches import Patch
 
-from endo_pipeline.configs import DatasetConfig, load_dataset_config
+from endo_pipeline.configs import DatasetConfig, get_datasets_in_collection, load_dataset_config
 from endo_pipeline.io import join_sorted_strings, save_plot_to_path
+from endo_pipeline.library.visualize.figures import figure_panel
 from endo_pipeline.library.visualize.summary_plot import (
     BINNED_MEAN_FEATURES,
     DEFAULT_SUMMARY_COLUMN_NAMES,
@@ -24,9 +26,11 @@ from endo_pipeline.library.visualize.summary_plot import (
     format_value_axis,
     sort_and_categorize_datasets,
 )
+from endo_pipeline.manifests import DataframeManifest, check_dataset_has_dataframes
 from endo_pipeline.settings.column_metadata import COLUMN_METADATA
 from endo_pipeline.settings.column_names import ColumnName
 from endo_pipeline.settings.figures import FONTSIZE_MEDIUM, FONTSIZE_XSMALL, MAX_FIGURE_WIDTH
+from endo_pipeline.settings.unicode import UnicodeCharacters as Unicode
 
 if TYPE_CHECKING:
     from endo_pipeline.settings.column_names import ColumnNameType
@@ -145,7 +149,7 @@ def _build_flow_switch_legend_label(flow_switch_slots: list[SummaryPlotPosition]
                 if slot.flow_condition_index == flow_condition_index
             }
         )
-        return f"{'/'.join(str(b) for b in bins)} dyn/cm2"
+        return f"{'/'.join(str(b) for b in bins)} dyn/cm{Unicode.SQUARED}"
 
     return f"{format_bins(0)} to {format_bins(1)}"
 
@@ -291,6 +295,65 @@ def _plot_points(
         )
 
 
+def get_flow_switch_background_datasets(
+    required_dataframe_manifests: list[DataframeManifest],
+    background_collection: str = "shear_stress",
+) -> list[str]:
+    """
+    Return a list of dataset names to be used as the background for flow switch
+    plots.
+
+    Parameters
+    ----------
+    required_dataframe_manifests
+        List of dataframe manifests that must have data for a dataset to be
+        included.
+    background_collection
+        Name of the collection from which to retrieve background datasets.
+
+    Returns
+    -------
+    :
+        List of dataset names in the "background" dataset collection that have
+        data for all required dataframe manifests.
+    """
+    background_datasets = [
+        dataset_name
+        for dataset_name in get_datasets_in_collection(background_collection)
+        if check_dataset_has_dataframes(required_dataframe_manifests, dataset_name)
+    ]
+    return background_datasets
+
+
+def group_datasets_by_flow_switch_regime(
+    required_dataframe_manifests: list[DataframeManifest],
+) -> dict[str, list[str]]:
+    """
+    Group flow switch datasets by shear stress regime.
+
+    Parameters
+    ----------
+    required_dataframe_manifests
+        List of dataframe manifests that must have data for a dataset to be
+        included.
+
+    Returns
+    -------
+    :
+        Dictionary mapping shear stress regime strings (e.g., "min_to_max") to
+        lists of dataset names that belong to that regime and have data for all
+        required dataframe manifests.
+    """
+    datasets_by_regime: dict[str, list[str]] = defaultdict(list)
+    for dataset_name in get_datasets_in_collection("flow_switch"):
+        if not check_dataset_has_dataframes(required_dataframe_manifests, dataset_name):
+            continue
+        regime = load_dataset_config(dataset_name).shear_stress_regime
+        datasets_by_regime["_to_".join(r.value for r in regime)].append(dataset_name)
+    return datasets_by_regime
+
+
+@figure_panel("Flow switch summary plot.")
 def plot_flow_switch_summaries(
     df_flow_switch: pd.DataFrame,
     df_background: pd.DataFrame,

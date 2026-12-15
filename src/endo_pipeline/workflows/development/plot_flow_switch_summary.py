@@ -45,16 +45,18 @@ def main(background_alpha: float = 0.25) -> None:
     """
 
     import logging
-    from collections import defaultdict
 
     from endo_pipeline.cli import DEMO_MODE
-    from endo_pipeline.configs import get_datasets_in_collection, load_dataset_config
     from endo_pipeline.io import get_output_path
     from endo_pipeline.library.visualize.summary_plot import (
         build_dataframe_for_fixed_point_dataset_summary,
     )
-    from endo_pipeline.library.visualize.summary_plot_flow_switch import plot_flow_switch_summaries
-    from endo_pipeline.manifests import check_dataset_has_dataframes, load_dataframe_manifest
+    from endo_pipeline.library.visualize.summary_plot_flow_switch import (
+        get_flow_switch_background_datasets,
+        group_datasets_by_flow_switch_regime,
+        plot_flow_switch_summaries,
+    )
+    from endo_pipeline.manifests import load_dataframe_manifest
     from endo_pipeline.settings.column_names import ColumnName
     from endo_pipeline.settings.manifest_names import (
         BOOTSTRAPPING_MANIFEST_NAMES,
@@ -77,22 +79,13 @@ def main(background_alpha: float = 0.25) -> None:
     required_dataframe_manifests = [feature_manifest, bootstrap_manifest, optical_flow_manifest]
 
     # Group flow switch datasets by shear stress regime (e.g. "min_to_max")
-    datasets_by_regime: dict[str, list[str]] = defaultdict(list)
-    for dataset_name in get_datasets_in_collection("flow_switch"):
-        if not check_dataset_has_dataframes(required_dataframe_manifests, dataset_name):
-            continue
-        regime = load_dataset_config(dataset_name).shear_stress_regime
-        datasets_by_regime["_to_".join(r.value for r in regime)].append(dataset_name)
+    datasets_by_regime = group_datasets_by_flow_switch_regime(required_dataframe_manifests)
 
     if not datasets_by_regime:
         logger.error("No flow switch datasets with the required data were found.")
         return
 
-    background_datasets = [
-        dataset_name
-        for dataset_name in get_datasets_in_collection("shear_stress")
-        if check_dataset_has_dataframes(required_dataframe_manifests, dataset_name)
-    ]
+    background_datasets = get_flow_switch_background_datasets(required_dataframe_manifests)
 
     if DEMO_MODE:
         logger.warning("DEMO MODE - Limiting to three background datasets and one regime")
