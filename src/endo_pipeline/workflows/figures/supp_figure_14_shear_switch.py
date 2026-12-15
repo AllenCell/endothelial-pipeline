@@ -23,7 +23,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     To run the figure workflow:
 
     ```bash
-    uv run endopipe figure-14-shear-switch
+    uv run endopipe supp-figure-14-shear-switch
     ```
 
     ## Figure panels
