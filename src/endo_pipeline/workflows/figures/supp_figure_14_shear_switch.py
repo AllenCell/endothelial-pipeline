@@ -221,7 +221,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     build_figure_from_panels(
         panels,
-        output_path / "supp_figure_shear_switch.svg",
+        output_path / "supp_figure_14_shear_switch.svg",
         width=MAX_FIGURE_WIDTH,
         height=MAX_FIGURE_HEIGHT,
     )
