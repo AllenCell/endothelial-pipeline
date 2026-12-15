@@ -7,15 +7,23 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     #main-figure #perturbation
 
-    | Panel | Description                                                                               | Notes                |
-    | ----- | ----------------------------------------------------------------------------------------- | -------------------- |
+    | Panel | Description                                                                             |
+    | ----- | --------------------------------------------------------------------------------------- |
+    | A     | Stable fixed point locations in rho for 6 to 21 dyn/cm² switch replicates               |
+    | B     | Stable fixed point locations in rho for 21 to 6 dyn/cm² switch replicates               |
+    | C     | Stable fixed point locations in rho for 6 to 15 dyn/cm² switch replicates               |
+    | D     | Stable fixed point locations in rho for 21 to 12 dyn/cm² switch replicates              |
+    | E     | Migration speed calculated at stable fixed point for 6 to 21 dyn/cm² switch replicates  |
+    | F     | Migration speed calculated at stable fixed point for 21 to 6 dyn/cm² switch replicates  |
+    | G     | Migration speed calculated at stable fixed point for 6 to 15 dyn/cm² switch replicates  |
+    | H     | Migration speed calculated at stable fixed point for 21 to 12 dyn/cm² switch replicates |
 
     ## Example usage
 
     To run the figure workflow:
 
     ```bash
-    uv run endopipe figure-5
+    uv run endopipe figure-14-shear-switch
     ```
 
     ## Figure panels
