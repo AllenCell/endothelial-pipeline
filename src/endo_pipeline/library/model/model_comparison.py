@@ -39,6 +39,7 @@ from endo_pipeline.manifests import (
     load_image_manifest,
 )
 from endo_pipeline.settings.column_names import ColumnName as Column
+from endo_pipeline.settings.column_names import ColumnNameTemplate as ColumnTemplate
 from endo_pipeline.settings.examples import ExampleImage
 from endo_pipeline.settings.image_data import DIFFAE_ZARR_RESOLUTION_LEVEL, DIMENSION_ORDER
 from endo_pipeline.settings.workflow_defaults import (
@@ -139,6 +140,34 @@ class ModelComparisonMetrics(NamedTuple):
 
     mean_relative_aspect_ratio: float = np.nan
     """Mean elongation of image 2 relative to mean elongation of image 1 (lower is better, 1 = identical)."""
+
+    def to_columns(self, comparison: Column.ModelComparisonType) -> dict[str, float]:
+        """
+        Get the metrics keyed by their column names for the given comparison type.
+
+        Parameters
+        ----------
+        comparison
+            Comparison type used as the column name prefix.
+
+        Returns
+        -------
+        :
+            Dictionary mapping each metric column name to its value.
+        """
+
+        metric_values = {
+            Column.ModelComparisonMetric.CORRELATION: self.correlation,
+            Column.ModelComparisonMetric.SSIM: self.ssim,
+            Column.ModelComparisonMetric.LPIPS: self.lpips,
+            Column.ModelComparisonMetric.MEAN_ORIENTATION_DIFFERENCE: self.mean_orientation_difference,
+            Column.ModelComparisonMetric.MEAN_RELATIVE_ASPECT_RATIO: self.mean_relative_aspect_ratio,
+        }
+
+        return {
+            ColumnTemplate.MODEL_COMPARISON_METRIC % (comparison, metric): value
+            for metric, value in metric_values.items()
+        }
 
 
 class ModelComparisonMetricsCalculator:

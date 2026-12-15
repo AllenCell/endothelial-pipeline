@@ -721,12 +721,6 @@ class ColumnName:
     MODEL_COMPARISON_BASELINE_LPIPS = "baseline_lpips"
     """Learned Perceptual Image Patch Similarity (LPIPS) between ground truth and next timepoint."""
 
-    MODEL_COMPARISON_BASELINE_MEAN_ORIENTATION_DIFFERENCE = "baseline_mean_orientation_difference"
-    """Mean orientation difference between ground truth and next timepoint."""
-
-    MODEL_COMPARISON_BASELINE_MEAN_RELATIVE_ASPECT_RATIO = "baseline_mean_relative_aspect_ratio"
-    """Mean relative aspect ratio between ground truth and next timepoint."""
-
     MODEL_COMPARISON_CORRELATION = "denoised_correlations"
     """Pearson correlation between input and denoised image."""
 
@@ -735,65 +729,6 @@ class ColumnName:
 
     MODEL_COMPARISON_LPIPS = "denoised_lpips"
     """Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image."""
-
-    MODEL_COMPARISON_MEAN_ORIENTATION_DIFFERENCE = "denoised_mean_orientation_difference"
-    """Mean orientation difference between input and denoised image."""
-
-    MODEL_COMPARISON_MEAN_RELATIVE_ASPECT_RATIO = "denoised_mean_relative_aspect_ratio"
-    """Mean relative aspect ratio between input and denoised image."""
-
-    MODEL_COMPARISON_SELF_CORRELATION = "self_correlations"
-    """Pearson correlation between input and itself."""
-
-    MODEL_COMPARISON_SELF_SSIM = "self_ssim"
-    """Structural Similarity Index (SSIM) between input and itself."""
-
-    MODEL_COMPARISON_SELF_LPIPS = "self_lpips"
-    """Learned Perceptual Image Patch Similarity (LPIPS) between input and itself."""
-
-    MODEL_COMPARISON_SELF_MEAN_ORIENTATION_DIFFERENCE = "self_mean_orientation_difference"
-    """Mean orientation difference between input and itself."""
-
-    MODEL_COMPARISON_SELF_MEAN_RELATIVE_ASPECT_RATIO = "self_mean_relative_aspect_ratio"
-    """Mean relative aspect ratio between input and itself."""
-
-    MODEL_COMPARISON_SCRAMBLED_IMAGE_CORRELATION = "scrambled_image_correlations"
-    """Pearson correlation between input and scrambled image."""
-
-    MODEL_COMPARISON_SCRAMBLED_IMAGE_SSIM = "scrambled_image_ssim"
-    """Structural Similarity Index (SSIM) between input and scrambled image."""
-
-    MODEL_COMPARISON_SCRAMBLED_IMAGE_LPIPS = "scrambled_image_lpips"
-    """Learned Perceptual Image Patch Similarity (LPIPS) between input and scrambled image."""
-
-    MODEL_COMPARISON_SCRAMBLED_IMAGE_MEAN_ORIENTATION_DIFFERENCE = (
-        "scrambled_image_mean_orientation_difference"
-    )
-    """Mean orientation difference between input and scrambled image."""
-
-    MODEL_COMPARISON_SCRAMBLED_IMAGE_MEAN_RELATIVE_ASPECT_RATIO = (
-        "scrambled_image_mean_relative_aspect_ratio"
-    )
-    """Mean relative aspect ratio between input and scrambled image."""
-
-    MODEL_COMPARISON_SCRAMBLED_LATENT_CORRELATION = "scrambled_latent_correlations"
-    """Pearson correlation between input and scrambled latent representation."""
-
-    MODEL_COMPARISON_SCRAMBLED_LATENT_SSIM = "scrambled_latent_ssim"
-    """Structural Similarity Index (SSIM) between input and scrambled latent representation."""
-
-    MODEL_COMPARISON_SCRAMBLED_LATENT_LPIPS = "scrambled_latent_lpips"
-    """Learned Perceptual Image Patch Similarity (LPIPS) between input and scrambled latent representation."""
-
-    MODEL_COMPARISON_SCRAMBLED_LATENT_MEAN_ORIENTATION_DIFFERENCE = (
-        "scrambled_latent_mean_orientation_difference"
-    )
-    """Mean orientation difference between input and scrambled latent representation."""
-
-    MODEL_COMPARISON_SCRAMBLED_LATENT_MEAN_RELATIVE_ASPECT_RATIO = (
-        "scrambled_latent_mean_relative_aspect_ratio"
-    )
-    """Mean relative aspect ratio between input and scrambled latent representation."""
 
     class ModelComparisonType(StrEnum):
         """Comparison types (column name prefixes) used in structure-aware model comparison."""
@@ -985,6 +920,13 @@ class ColumnNameTemplate(StrEnum):
     """
     Column name template: Percent of trajectories that come within a given
     radius of a stable fixed point for %s patches.
+    """
+
+    MODEL_COMPARISON_METRIC = "%s_%s"
+    """
+    Column name template: Model comparison metric for a comparison type (first
+    %s, from ColumnName.ModelComparisonType) and metric (second %s, from
+    ColumnName.ModelComparisonMetric).
     """
 
 

@@ -287,36 +287,18 @@ def main(
                         Column.EXAMPLE_KEY: str(example),
                         Column.RANDOM_SEED: random_seed,
                         Column.MODEL_COMPARISON_EXAMPLE_GROUP: group,
-                        # Model comparison of input image with itself
-                        Column.MODEL_COMPARISON_SELF_CORRELATION: self_results.correlation,
-                        Column.MODEL_COMPARISON_SELF_SSIM: self_results.ssim,
-                        Column.MODEL_COMPARISON_SELF_LPIPS: self_results.lpips,
-                        Column.MODEL_COMPARISON_SELF_MEAN_ORIENTATION_DIFFERENCE: self_results.mean_orientation_difference,
-                        Column.MODEL_COMPARISON_SELF_MEAN_RELATIVE_ASPECT_RATIO: self_results.mean_relative_aspect_ratio,
-                        # Model comparison of input image with baseline
-                        Column.MODEL_COMPARISON_BASELINE_CORRELATION: baseline_results.correlation,
-                        Column.MODEL_COMPARISON_BASELINE_SSIM: baseline_results.ssim,
-                        Column.MODEL_COMPARISON_BASELINE_MEAN_ORIENTATION_DIFFERENCE: baseline_results.mean_orientation_difference,
-                        Column.MODEL_COMPARISON_BASELINE_MEAN_RELATIVE_ASPECT_RATIO: baseline_results.mean_relative_aspect_ratio,
-                        Column.MODEL_COMPARISON_BASELINE_LPIPS: baseline_results.lpips,
-                        # Model comparison of input image with denoised image
-                        Column.MODEL_COMPARISON_CORRELATION: denoise_results.correlation,
-                        Column.MODEL_COMPARISON_SSIM: denoise_results.ssim,
-                        Column.MODEL_COMPARISON_LPIPS: denoise_results.lpips,
-                        Column.MODEL_COMPARISON_MEAN_ORIENTATION_DIFFERENCE: denoise_results.mean_orientation_difference,
-                        Column.MODEL_COMPARISON_MEAN_RELATIVE_ASPECT_RATIO: denoise_results.mean_relative_aspect_ratio,
-                        # Model comparison of input image with scrambled image
-                        Column.MODEL_COMPARISON_SCRAMBLED_IMAGE_CORRELATION: scrambled_image_results.correlation,
-                        Column.MODEL_COMPARISON_SCRAMBLED_IMAGE_SSIM: scrambled_image_results.ssim,
-                        Column.MODEL_COMPARISON_SCRAMBLED_IMAGE_LPIPS: scrambled_image_results.lpips,
-                        Column.MODEL_COMPARISON_SCRAMBLED_IMAGE_MEAN_ORIENTATION_DIFFERENCE: scrambled_image_results.mean_orientation_difference,
-                        Column.MODEL_COMPARISON_SCRAMBLED_IMAGE_MEAN_RELATIVE_ASPECT_RATIO: scrambled_image_results.mean_relative_aspect_ratio,
-                        # Model comparison of input image with scrambled latent vector
-                        Column.MODEL_COMPARISON_SCRAMBLED_LATENT_CORRELATION: scrambled_latent_results.correlation,
-                        Column.MODEL_COMPARISON_SCRAMBLED_LATENT_SSIM: scrambled_latent_results.ssim,
-                        Column.MODEL_COMPARISON_SCRAMBLED_LATENT_LPIPS: scrambled_latent_results.lpips,
-                        Column.MODEL_COMPARISON_SCRAMBLED_LATENT_MEAN_ORIENTATION_DIFFERENCE: scrambled_latent_results.mean_orientation_difference,
-                        Column.MODEL_COMPARISON_SCRAMBLED_LATENT_MEAN_RELATIVE_ASPECT_RATIO: scrambled_latent_results.mean_relative_aspect_ratio,
+                        # Model comparison metrics of input image with itself, the next timepoint
+                        # (baseline), the denoised image, and the scrambled image and scrambled
+                        # latent controls
+                        **self_results.to_columns(Column.ModelComparisonType.SELF),
+                        **baseline_results.to_columns(Column.ModelComparisonType.BASELINE),
+                        **denoise_results.to_columns(Column.ModelComparisonType.DENOISED),
+                        **scrambled_image_results.to_columns(
+                            Column.ModelComparisonType.SCRAMBLED_IMAGE
+                        ),
+                        **scrambled_latent_results.to_columns(
+                            Column.ModelComparisonType.SCRAMBLED_LATENT
+                        ),
                     }
                 )
 
