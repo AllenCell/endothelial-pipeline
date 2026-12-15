@@ -636,6 +636,11 @@ def draw_error_bar_markers(
     """
     Draw one marker with error bars for each point.
 
+    This function handles the fact that the `errorbar` function in Matplotlib
+    does not handle multiple colors or marker styles for individual points, so
+    this function iterates over each point individually and calls `errorbar` with
+    the appropriate color and marker style for that point.
+
     Parameters
     ----------
     ax
