@@ -48,12 +48,23 @@ class SummaryPlotPosition:
     """One position on the x axis of the flow switch summary plot."""
 
     key: str
+    """Unique key identifying the position in the plot."""
+
     dataset: str
+    """Dataset name for fixed points being plotted."""
+
     shear_stress_bin: int
+    """Shear stress bin of the flow condition for the fixed points being plotted."""
+
     stability: str
+    """Stability category of the dataset."""
+
     tick_label: str
+    """Label to display on the x axis for this slot."""
+
     shear_stress: float | None = None
     """Shear stress of the flow condition (only for flow switch slots)."""
+
     flow_condition_index: int | None = None
     """Index of the flow condition within the dataset (only for flow switch slots)."""
 
