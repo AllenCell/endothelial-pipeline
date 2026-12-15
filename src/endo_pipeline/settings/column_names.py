@@ -922,12 +922,11 @@ class ColumnNameTemplate(StrEnum):
     radius of a stable fixed point for %s patches.
     """
 
+    # Column name is filled with a comparison type (ColumnName.ModelComparisonType) and a metric
+    # (ColumnName.ModelComparisonMetric); the description is filled with readable labels for the
+    # metric and the image compared to the input image
     MODEL_COMPARISON_METRIC = "%s_%s"
-    """
-    Column name template: Model comparison metric for a comparison type (first
-    %s, from ColumnName.ModelComparisonType) and metric (second %s, from
-    ColumnName.ModelComparisonMetric).
-    """
+    """Column name template: %s between input image and %s."""
 
 
 ColumnNameType = (
