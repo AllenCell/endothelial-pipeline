@@ -104,6 +104,18 @@ locations:
   20260506_20X:
     path: //allen/aics/endothelial/morphological_features/segmentations/grid_seg_zarr/P{{position}}.ome.zarr
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/grid_seg_zarr/P{{position}}.ome.zarr
+  20250224_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/grid_seg_zarr/P{{position}}.ome.zarr
+    s3uri: s3://allencell/aics/endo_cell_state_dynamics/grid_seg_zarr/P{{position}}.ome.zarr
+  20260316_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/grid_seg_zarr/P{{position}}.ome.zarr
+    s3uri: s3://allencell/aics/endo_cell_state_dynamics/grid_seg_zarr/P{{position}}.ome.zarr
+  20260318_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/grid_seg_zarr/P{{position}}.ome.zarr
+    s3uri: s3://allencell/aics/endo_cell_state_dynamics/grid_seg_zarr/P{{position}}.ome.zarr
+  20260323_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/grid_seg_zarr/P{{position}}.ome.zarr
+    s3uri: s3://allencell/aics/endo_cell_state_dynamics/grid_seg_zarr/P{{position}}.ome.zarr
   20261021_20X:
     path: //allen/aics/endothelial/morphological_features/segmentations/grid_seg_zarr/P{{position}}.ome.zarr
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/grid_seg_zarr/P{{position}}.ome.zarr
