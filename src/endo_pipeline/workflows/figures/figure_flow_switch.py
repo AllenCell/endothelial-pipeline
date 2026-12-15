@@ -29,12 +29,10 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     """
     import logging
-    from collections import defaultdict
     from pathlib import Path
 
     import matplotlib.pyplot as plt
 
-    from endo_pipeline.configs import get_datasets_in_collection, load_dataset_config
     from endo_pipeline.io import get_output_path
     from endo_pipeline.library.visualize.figures import (
         FigurePanel,
@@ -46,9 +44,10 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     )
     from endo_pipeline.library.visualize.summary_plot_flow_switch import (
         get_flow_switch_background_datasets,
+        group_datasets_by_flow_switch_regime,
         plot_flow_switch_summaries,
     )
-    from endo_pipeline.manifests import check_dataset_has_dataframes, load_dataframe_manifest
+    from endo_pipeline.manifests import load_dataframe_manifest
     from endo_pipeline.settings.column_names import ColumnName as Column
     from endo_pipeline.settings.figures import MAX_FIGURE_HEIGHT, MAX_FIGURE_WIDTH
     from endo_pipeline.settings.manifest_names import (
@@ -80,13 +79,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     required_dataframe_manifests = [feature_manifest, bootstrap_manifest, optical_flow_manifest]
 
     # Group flow switch datasets by shear stress regime (e.g. "min_to_max")
-    datasets_by_regime: dict[str, list[str]] = defaultdict(list)
-    for dataset_name in get_datasets_in_collection("flow_switch"):
-        if not check_dataset_has_dataframes(required_dataframe_manifests, dataset_name):
-            continue
-        regime = load_dataset_config(dataset_name).shear_stress_regime
-        regime_str = "_to_".join(r.value for r in regime)
-        datasets_by_regime[regime_str].append(dataset_name)
+    datasets_by_regime = group_datasets_by_flow_switch_regime(required_dataframe_manifests)
 
     if not datasets_by_regime:
         logger.error("No flow switch datasets with the required data were found.")

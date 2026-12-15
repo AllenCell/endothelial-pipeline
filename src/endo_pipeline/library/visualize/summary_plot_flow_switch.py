@@ -1,6 +1,7 @@
 """Methods for plotting flow switch fixed points over a cross-dataset summary."""
 
 import logging
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -322,6 +323,34 @@ def get_flow_switch_background_datasets(
         if check_dataset_has_dataframes(required_dataframe_manifests, dataset_name)
     ]
     return background_datasets
+
+
+def group_datasets_by_flow_switch_regime(
+    required_dataframe_manifests: list[DataframeManifest],
+) -> dict[str, list[str]]:
+    """
+    Group flow switch datasets by shear stress regime.
+
+    Parameters
+    ----------
+    required_dataframe_manifests
+        List of dataframe manifests that must have data for a dataset to be
+        included.
+
+    Returns
+    -------
+    :
+        Dictionary mapping shear stress regime strings (e.g., "min_to_max") to
+        lists of dataset names that belong to that regime and have data for all
+        required dataframe manifests.
+    """
+    datasets_by_regime: dict[str, list[str]] = defaultdict(list)
+    for dataset_name in get_datasets_in_collection("flow_switch"):
+        if not check_dataset_has_dataframes(required_dataframe_manifests, dataset_name):
+            continue
+        regime = load_dataset_config(dataset_name).shear_stress_regime
+        datasets_by_regime["_to_".join(r.value for r in regime)].append(dataset_name)
+    return datasets_by_regime
 
 
 @figure_panel("Flow switch summary plot.")
