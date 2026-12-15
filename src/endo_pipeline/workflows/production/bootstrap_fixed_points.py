@@ -1,4 +1,5 @@
 from typing import Annotated
+
 from cyclopts import Parameter
 
 from endo_pipeline.cli import Datasets, PatchType, StrList
@@ -9,7 +10,6 @@ from endo_pipeline.settings.bootstrap_fixed_points import (
     FP_CI_UPPER_PERCENTILE,
     NUM_BOOTSTRAP_ITERATIONS,
 )
-from endo_pipeline.settings.column_names import ColumnName as Column
 
 
 def main(
@@ -30,8 +30,8 @@ def main(
     ] = FP_CI_UPPER_PERCENTILE,
     batch_size_factor: float = BATCH_SIZE_SCALING_FACTOR,
     output_file_name_suffix: str | None = None,
-    kernel_bandwidths_dynamics: dict[str, float] | None = None,
-    bin_widths_dynamics: dict[str, float] | None = None,
+    kernel_bandwidths_dynamics: Annotated[dict[str, float] | None, Parameter(parse=False)] = None,
+    bin_widths_dynamics: Annotated[dict[str, float] | None, Parameter(parse=False)] = None,
     overwrite_results: bool = True,
 ) -> None:
     """
@@ -217,11 +217,20 @@ def main(
 
     output_path = get_output_path(__file__)
 
-    if kernel_bandwidths_dynamics is None:
-        kernel_bandwidths_dynamics = KERNEL_BANDWIDTHS_DYNAMICS
+    # Empty dicts fall back to the defaults below; warn so this isn't silent
+    if kernel_bandwidths_dynamics is not None and not kernel_bandwidths_dynamics:
+        logger.warning(
+            "Empty dict passed for kernel_bandwidths_dynamics. "
+            "Using default KERNEL_BANDWIDTHS_DYNAMICS instead."
+        )
+    if bin_widths_dynamics is not None and not bin_widths_dynamics:
+        logger.warning(
+            "Empty dict passed for bin_widths_dynamics. Using default BIN_WIDTHS_DYNAMICS instead."
+        )
 
-    if bin_widths_dynamics is None:
-        bin_widths_dynamics = BIN_WIDTHS_DYNAMICS
+    kernel_bandwidths_dict = kernel_bandwidths_dynamics or KERNEL_BANDWIDTHS_DYNAMICS
+
+    bin_widths_dict = bin_widths_dynamics or BIN_WIDTHS_DYNAMICS
 
     rng = np.random.default_rng(RANDOM_SEED)
 
@@ -285,11 +294,11 @@ def main(
         kernels.append(
             KramersMoyalKernel(
                 name=KERNEL_NAMES_DYNAMICS[column_name],
-                bandwidth=kernel_bandwidths_dynamics[column_name],
+                bandwidth=kernel_bandwidths_dict[column_name],
                 period=KERNEL_PERIODS_DYNAMICS[column_name],
             )
         )
-        bin_widths.append(bin_widths_dynamics[column_name])
+        bin_widths.append(bin_widths_dict[column_name])
 
     # Add workflow parameters to the output manifest for traceability
     bootstrap_results_manifest.parameters = {
