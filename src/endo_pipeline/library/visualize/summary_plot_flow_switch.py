@@ -306,26 +306,27 @@ def plot_flow_switch_summaries(
     file_format: Literal[".png", ".svg", ".pdf"] = ".svg",
 ) -> Path:
     """
-    Plot fixed points of flow switch datasets over a faded cross-dataset summary.
+    Plot fixed points of flow switch datasets over a faded cross-dataset
+    summary.
 
     The plot uses the summary plot "replicate" style: datasets are placed along
     the x axis grouped by shear stress bin, and fixed points are colored by
     migration coherence (``color_by_column``). The background shows all
-    steady-state datasets in ``df_background`` at low opacity. Flow switch
-    fixed points are drawn at full opacity, with a separate x axis slot for each
-    flow condition of each dataset. Each slot is placed in the group matching
-    the shear stress bin of its flow condition, so that flow switch fixed
-    points can be compared against steady-state datasets at the same shear
-    stress. A dashed arrow on each panel points from the first to the
-    second flow condition band. Slots are highlighted with a colored band and labeled with the
-    replicate number from the dataset config followed by an asterisk (datasets
-    without a replicate number are labeled with only an asterisk).
+    steady-state datasets in ``df_background`` at low opacity. Flow switch fixed
+    points are drawn at full opacity, with a separate x axis slot for each flow
+    condition of each dataset. Each slot is placed in the group matching the
+    shear stress bin of its flow condition, so that flow switch fixed points can
+    be compared against steady-state datasets at the same shear stress. A dashed
+    arrow on each panel points from the first to the second flow condition band.
+    Slots are highlighted with a colored band and labeled with the replicate
+    number from the dataset config followed by an asterisk (datasets without a
+    replicate number are labeled with only an asterisk).
 
     Parameters
     ----------
     df_flow_switch
-        Dataframe of flow switch fixed points, with all flow conditions
-        included (see ``build_dataframe_for_fixed_point_dataset_summary``).
+        Dataframe of flow switch fixed points, with all flow conditions included
+        (see ``build_dataframe_for_fixed_point_dataset_summary``).
     df_background
         Dataframe of steady-state fixed points for the background summary.
     output_path
