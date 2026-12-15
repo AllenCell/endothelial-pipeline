@@ -80,7 +80,7 @@ def build_image_manifest_release_metadata(
 
     add_file_metadata(metadata, s3uri, manifest.name)
     add_general_metadata(metadata)
-    add_dataset_metadata(metadata, dataset_config)
+    add_dataset_metadata(metadata, dataset_config, manifest.name)
     add_image_metadata(metadata, dataset_config, manifest.name)
 
     return metadata
@@ -100,11 +100,11 @@ def build_dataframe_manifest_release_metadata(
 
     if location_key in get_available_dataset_names():
         dataset_config = load_dataset_config(location_key)
-        add_dataset_metadata(metadata, dataset_config)
+        add_dataset_metadata(metadata, dataset_config, manifest.name)
 
     if "training" in manifest.name:
-        metadata["Data Type"] = "Model Training Files"
-        metadata["Dataset"] = DATASET_COLLECTION_NAMES["diffae_model_training"]
+        metadata["File Type"] = "Model Training Files"
+        metadata["File Collection"] = DATASET_COLLECTION_NAMES["diffae_model_training"]
     else:
         add_dataframe_metadata(metadata, manifest)
 
@@ -135,18 +135,22 @@ def add_file_metadata(metadata: dict, s3uri: str, manifest_name: str) -> None:
     _, key = s3uri.replace("s3://", "").split("/", 1)
 
     metadata["File Path"] = s3uri
-    metadata["File Name"] = key
+    metadata["File Name"] = key.replace("aics/endo_cell_state_dynamics/", "")
     metadata["File Format"] = "".join(Path(key).suffixes)[1:]
     metadata["File Manifest"] = manifest_name
+    metadata["File Type"] = None  # filled in by manifest-specific method
+    metadata["File Collection"] = None  # filled in by manifest-specific method
 
 
 def add_general_metadata(metadata: dict) -> None:
     """Add metadata that applies to all file types."""
 
-    metadata["Publication Title"] = (
+    publication = {}
+    publication["Title"] = (
         "Dynamics of ML-based Morphological Features Indicate a Shear Stress-Dependent Bifurcation of hiPSC-Derived Endothelial Cell States"
     )
-    metadata["Publication DOI"] = "doi: placeholder"
+    publication["DOI"] = "doi: placeholder"
+    metadata["Publication"] = publication
 
 
 DATASET_COLLECTION_NAMES = {
@@ -155,130 +159,154 @@ DATASET_COLLECTION_NAMES = {
     "nuclear_labelfree_model_training": "Nuclear Label-Free Model Training Dataset",
     "perturbation": "VE-Cadherin Exon3Del Perturbation Dataset",
     "immunofluorescence": "Immunofluorescence",
-    "live_cdh5_seg_based_feat_datasets": "VE-cadherin segmentations",
+    "live_cdh5_seg_based_feat_datasets": "VE-cadherin Segmentations",
 }
 """Mapping of collection names to dataset display names."""
 
 
-def add_dataset_metadata(metadata: dict, dataset: DatasetConfig) -> None:
+def add_dataset_metadata(metadata: dict, dataset: DatasetConfig, manifest_name: str) -> None:
     """Add metadata specific to the dataset."""
+
+    specimen = {}
+    experiment = {}
 
     dataset_names = []
     for collection, display_name in DATASET_COLLECTION_NAMES.items():
         if dataset.name in get_datasets_in_collection(collection):
             dataset_names.append(display_name)
-    metadata["Dataset"] = ", ".join(dataset_names) if dataset_names else ""
+    metadata["File Collection"] = ", ".join(dataset_names) if dataset_names else ""
 
-    metadata["Identity"] = dataset.barcode
-    metadata["Date"] = dataset.date
-    metadata["Original File ID"] = dataset.fmsid
-    metadata["Organism"] = "human"
-    metadata["Biological Entity"] = "WTC-11 hiPSC derived endothelial cells"
-    metadata["Cell Line"] = CELL_LINES_METADATA[dataset.cell_lines[0]]
-    metadata["Replicate"] = dataset.replicate_number
+    experiment["Identity"] = dataset.barcode
+    experiment["Date"] = dataset.date
+    experiment["Original File ID"] = dataset.fmsid
+    specimen["Organism"] = "human"
+    specimen["Biological Entity"] = "WTC-11 hiPSC derived endothelial cells"
+    specimen["Cell Line"] = CELL_LINES_METADATA[dataset.cell_lines[0]]
+    specimen["Replicate"] = dataset.replicate_number
+
+    if manifest_name == "image_zarr":
+        specimen["Live or Fixed Cell Sample"] = dataset.live_or_fixed_sample
+        specimen["Preparation Method"] = "See method description in publication"
 
     shear_stress_bins = list(dict.fromkeys(fc.shear_stress_bin for fc in dataset.flow_conditions))
-    metadata[f"Shear Stress Bin (dyn/cm{UnicodeCharacters.SQUARED})"] = " to ".join(
+    experiment[f"Shear Stress Bin (dyn/cm{UnicodeCharacters.SQUARED})"] = " to ".join(
         str(b) for b in shear_stress_bins
     )
 
+    experiment["Shear Stress"] = {}
     for index, flow_condition in enumerate(dataset.flow_conditions):
-        flow_shear_stress = round(flow_condition.shear_stress)
-        flow_start = flow_condition.start if index != 0 else 0
-        flow_stop = flow_condition.stop
-        metadata[f"Shear Stress {index + 1} (dyn/cm{UnicodeCharacters.SQUARED})"] = (
-            flow_shear_stress
+        shear_stress = {}
+        shear_stress[f"Level (dyn/cm{UnicodeCharacters.SQUARED})"] = round(
+            flow_condition.shear_stress
         )
-        metadata[f"Shear Stress {index + 1} Frame Start"] = flow_start
-        metadata[f"Shear Stress {index + 1} Frame Stop"] = flow_stop
+        shear_stress["Frame Start"] = flow_condition.start if index != 0 else 0
+        shear_stress["Frame Stop"] = flow_condition.stop
+        experiment["Shear Stress"][index + 1] = shear_stress
 
     flow_start = dataset.flow_conditions[0].start
     time_interval = dataset.time_interval_in_minutes or 1
-    metadata["Shear Duration Prior to Imaging (min)"] = abs(flow_start) * time_interval
+    experiment["Shear Duration Prior to Imaging (min)"] = abs(flow_start) * time_interval
+
+    metadata["Biological Specimen"] = specimen
+    metadata["Experimental Condition"] = experiment
 
 
 def add_image_metadata(metadata: dict, dataset: DatasetConfig, manifest_name: str) -> None:
     """Add image-only metadata."""
 
-    metadata["Data Type"] = "Image Data"
+    acquisition = {}
+    image = {}
+
+    metadata["File Type"] = "Image Data"
 
     if manifest_name == "image_zarr":
-        metadata["Imaging Method"] = f"{dataset.microscope} spinning disk confocal microscopy"
-        metadata["Live or Fixed Cell Sample"] = dataset.live_or_fixed_sample
-        metadata["Preparation Method"] = "See method description in publication"
-        metadata["Image Acquisition Settings"] = "See method description in publication"
-        metadata["Objective"] = dataset.objective
-        metadata["Objective Immersion Medium Refraction Index"] = "air RI=1.0"
+        acquisition["Imaging Method"] = f"{dataset.microscope} spinning disk confocal microscopy"
+        acquisition["Image Acquisition Settings"] = "See method description in publication"
+        acquisition["Objective"] = dataset.objective
+        acquisition["Objective Immersion Medium Refraction Index"] = "air RI=1.0"
 
-        for index, channel in enumerate(dataset.channel_names):
-            metadata[f"Channel {index} Wavelength"] = CHANNEL_WAVELENGTH_METADATA[channel]
-            metadata[f"Channel {index} Image Content"] = CHANNEL_CONTENT_METADATA[channel]
-            metadata[f"Channel {index} Laser Power (mW)"] = CHANNEL_LASER_POWER_METADATA[channel]
-
-    metadata["Timelapse Duration (frames)"] = dataset.duration
-    metadata["Time Interval (min)"] = dataset.time_interval_in_minutes
+        acquisition["Channels"] = {}
+        for index, channel_name in enumerate(dataset.channel_names):
+            channel = {}
+            channel["Wavelength"] = CHANNEL_WAVELENGTH_METADATA[channel_name]
+            channel["Image Content"] = CHANNEL_CONTENT_METADATA[channel_name]
+            channel["Laser Power (mW)"] = CHANNEL_LASER_POWER_METADATA[channel_name]
+            acquisition["Channels"][index] = channel
 
     if manifest_name == "image_zarr":
-        metadata["Image Type"] = "raw"
+        image["Type"] = "raw"
     else:
-        metadata["Image Type"] = "segmentation"
+        image["Type"] = "segmentation"
+
+    image["Timelapse Duration (frames)"] = dataset.duration
+    image["Time Interval (minutes)"] = dataset.time_interval_in_minutes
 
     if manifest_name == "nuclear_labelfree_seg_zarr":
-        metadata["Segmentation Structure"] = "Nuclei"
+        image["Segmentation Structure"] = "Nuclei"
     elif manifest_name == "cdh5_classic_seg_zarr":
-        metadata["Segmentation Structure"] = "VE-cadherin"
+        image["Segmentation Structure"] = "VE-cadherin"
     elif manifest_name == "cdh5_seg_validations_zarr":
-        metadata["Segmentation Structure"] = "VE-cadherin,Nuclei"
+        image["Segmentation Structure"] = "VE-cadherin,Nuclei"
 
-    metadata["Image Format"] = "ome.zarr"
+    image["Format"] = "ome.zarr"
 
     if manifest_name == "image_zarr":
-        metadata["Image Shape (TCZYX)"] = (
-            dataset.duration,
-            len(dataset.channel_names),
-            NUM_ZSLICES,
-            IMG_SHAPE_RESOLUTION_0_3i_Y,
-            IMG_SHAPE_RESOLUTION_0_3i_X,
-        )
+        image["Shape"] = {
+            "T": dataset.duration,
+            "C": len(dataset.channel_names),
+            "Z": NUM_ZSLICES,
+            "Y": IMG_SHAPE_RESOLUTION_0_3i_Y,
+            "X": IMG_SHAPE_RESOLUTION_0_3i_X,
+        }
     elif manifest_name in ("cdh5_classic_seg_zarr", "nuclear_labelfree_seg_zarr"):
-        metadata["Image Shape (TCZYX)"] = (
-            dataset.duration,
-            1,
-            1,
-            IMG_SHAPE_RESOLUTION_0_3i_Y,
-            IMG_SHAPE_RESOLUTION_0_3i_X,
-        )
+        image["Shape"] = {
+            "T": dataset.duration,
+            "C": 1,
+            "Z": 1,
+            "Y": IMG_SHAPE_RESOLUTION_0_3i_Y,
+            "X": IMG_SHAPE_RESOLUTION_0_3i_X,
+        }
     elif manifest_name == "cdh5_seg_validations_zarr":
-        metadata["Image Shape (TCZYX)"] = (
-            dataset.duration // 48,
-            8,
-            1,
-            IMG_SHAPE_RESOLUTION_0_3i_Y,
-            IMG_SHAPE_RESOLUTION_0_3i_X,
-        )
+        image["Shape"] = {
+            "T": dataset.duration // 48,
+            "C": 8,
+            "Z": 1,
+            "Y": IMG_SHAPE_RESOLUTION_0_3i_Y,
+            "X": IMG_SHAPE_RESOLUTION_0_3i_X,
+        }
 
-    metadata["Pixel Size X (microns)"] = PIXEL_SIZE_3i_20x
-    metadata["Pixel Size Y (microns)"] = PIXEL_SIZE_3i_20x
+    image["Pixel Size (microns)"] = {"X": PIXEL_SIZE_3i_20x, "Y": PIXEL_SIZE_3i_20x}
 
     if manifest_name == "image_zarr":
-        metadata["Pixel Size Z (microns)"] = Z_STEP_SIZE_ACTUAL_3i_20x
+        image["Pixel Size (microns)"]["Z"] = Z_STEP_SIZE_ACTUAL_3i_20x
+
+    metadata["Image Acquisition"] = acquisition
+    metadata["Image Data"] = image
 
 
 def add_dataframe_metadata(metadata: dict, manifest: DataframeManifest) -> None:
     """Add dataframe-only metadata."""
 
-    metadata["Data Type"] = "Analysis Data"
-    metadata["Analysis Workflow"] = manifest.workflow
+    metadata["File Type"] = "Analysis Data"
+
+    analysis = {}
+    analysis["Workflow Name"] = manifest.workflow
+
+    metadata["Data Analysis"] = analysis
 
 
 def add_model_metadata(metadata: dict, manifest_name: str) -> None:
     """Add model-only metadata."""
 
-    metadata["Data Type"] = "Model Training Files"
+    metadata["File Type"] = "Model Training Files"
+
+    analysis = {}
 
     if manifest_name == "nuc_pred_labelfree":
-        metadata["Model Type"] = "Cellpose"
-        metadata["Dataset"] = DATASET_COLLECTION_NAMES["nuclear_labelfree_model_training"]
+        analysis["Model Type"] = "Cellpose"
+        analysis["File Collection"] = DATASET_COLLECTION_NAMES["nuclear_labelfree_model_training"]
     else:
-        metadata["Model Type"] = "DiffAE"
-        metadata["Dataset"] = DATASET_COLLECTION_NAMES["diffae_model_training"]
+        analysis["Model Type"] = "DiffAE"
+        analysis["File Collection"] = DATASET_COLLECTION_NAMES["diffae_model_training"]
+
+    metadata["Data Analysis"] = analysis
