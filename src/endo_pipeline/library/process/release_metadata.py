@@ -167,8 +167,8 @@ DATASET_COLLECTION_NAMES = {
 def add_dataset_metadata(metadata: dict, dataset: DatasetConfig, manifest_name: str) -> None:
     """Add metadata specific to the dataset."""
 
-    specimen = {}
-    experiment = {}
+    specimen: dict[str, Any] = {}
+    experiment: dict[str, Any] = {}
 
     dataset_names = []
     for collection, display_name in DATASET_COLLECTION_NAMES.items():
@@ -214,8 +214,8 @@ def add_dataset_metadata(metadata: dict, dataset: DatasetConfig, manifest_name: 
 def add_image_metadata(metadata: dict, dataset: DatasetConfig, manifest_name: str) -> None:
     """Add image-only metadata."""
 
-    acquisition = {}
-    image = {}
+    acquisition: dict[str, Any] = {}
+    image: dict[str, Any] = {}
 
     metadata["File Type"] = "Image Data"
 
