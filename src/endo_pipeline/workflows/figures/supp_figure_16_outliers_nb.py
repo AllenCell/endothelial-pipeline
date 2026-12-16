@@ -1,5 +1,5 @@
 """
-**Supplemental Figure 12**. Filtering image data for downstream analysis
+**Supplemental Figure 16**. Filtering image data for downstream analysis
 
 #supp-figure #preprocessing
 
@@ -18,7 +18,7 @@
 To run the figure workflow:
 
 ```bash
-uv run endopipe supp-figure-12-outliers
+uv run endopipe supp-figure-16-outliers
 ```
 
 ## Figure panels
@@ -61,7 +61,7 @@ from endo_pipeline.settings.image_data import LOWER_Z_SLICE_OFFSET, UPPER_Z_SLIC
 
 plt.style.use("endo_pipeline.figure")
 
-output_path = get_output_path("supp_figure_12_outliers")
+output_path = get_output_path("supp_figure_16_outliers")
 
 # %% Load dataset
 FIGURE_ID = "SUPP_FIG_Z_SLICE"
@@ -243,7 +243,7 @@ panels = [
 
 build_figure_from_panels(
     panels,
-    output_path / "supp_figure_12_outliers.svg",
+    output_path / "supp_figure_16_outliers.svg",
     width=MAX_FIGURE_WIDTH,
     height=MAX_FIGURE_HEIGHT,
 )
