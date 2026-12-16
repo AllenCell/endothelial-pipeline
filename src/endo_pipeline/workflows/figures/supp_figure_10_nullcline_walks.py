@@ -3,7 +3,7 @@ from endo_pipeline.cli import UniqueStrList
 
 def main(include_panels: UniqueStrList | None = None) -> None:
     """
-    **Supplemental Figure 7**. Latent walks along nullclines of data-driven
+    **Supplemental Figure 10**. Latent walks along nullclines of data-driven
     vector fields
 
     #supp-figure #dynamical-systems
@@ -24,7 +24,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     To run the figure workflow:
 
     ```bash
-    uv run endopipe supp-figure-7-nullcline-walks
+    uv run endopipe supp-figure-10-nullcline-walks
     ```
 
     ## Figure panels
@@ -242,7 +242,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     build_figure_from_panels(
         panels,
-        output_path / "supp_figure_7_nullcline_walks.svg",
+        output_path / "supp_figure_10_nullcline_walks.svg",
         width=MAX_FIGURE_WIDTH,
         height=3.0,
     )

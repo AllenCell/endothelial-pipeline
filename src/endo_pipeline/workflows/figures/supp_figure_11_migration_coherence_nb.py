@@ -1,5 +1,5 @@
 """
-**Supplemental Figure 8**. Quantifying migration coherence and mapping it onto
+**Supplemental Figure 11**. Quantifying migration coherence and mapping it onto
 stable fixed points in morphological state-space
 
 #supp-figure #migration-coherence #optical-flow
@@ -16,7 +16,7 @@ stable fixed points in morphological state-space
 To run the figure workflow:
 
 ```bash
-uv run endopipe supp-figure-8-migration-coherence
+uv run endopipe supp-figure-11-migration-coherence
 ```
 
 ## Figure panels
@@ -56,7 +56,7 @@ from endo_pipeline.settings.image_data import DIFFAE_ZARR_RESOLUTION_LEVEL
 from endo_pipeline.settings.optical_flow import OPTICAL_FLOW_ATTACHMENT
 
 plt.style.use("endo_pipeline.figure")
-output_path = get_output_path("supp_figure_8_migration_coherence")
+output_path = get_output_path("supp_figure_11_migration_coherence")
 
 # %% create and plot an example of the retraction fibers and blobs
 t = SUPP_FIG_RETRACTION_FIBER_BLOB.timepoint
@@ -264,7 +264,7 @@ build_figure_from_panels(
             y_offset=0.0,
         ),
     ],
-    output_path / "supp_figure_8_migration_coherence.svg",
+    output_path / "supp_figure_11_migration_coherence.svg",
     width=MAX_FIGURE_WIDTH,
     height=MAX_FIGURE_HEIGHT,
 )

@@ -1,5 +1,5 @@
 """
-**Supplemental Figure 10**. Changes in rho across the transition from 6 dyn/cm²
+**Supplemental Figure 13**. Changes in rho across the transition from 6 dyn/cm²
 to 21 dyn/cm² in imaging data and stable fixed-point values
 
 #supp-figure #fixed-points
@@ -15,7 +15,7 @@ to 21 dyn/cm² in imaging data and stable fixed-point values
 To run the figure workflow:
 
 ```bash
-uv run endopipe supp-figure-10-intermediate
+uv run endopipe supp-figure-13-intermediate
 ```
 
 ## Figure panels
@@ -46,7 +46,7 @@ from endo_pipeline.settings.workflow_defaults import FEATURES_FILTERED_MANIFEST_
 # %%
 plt.style.use("endo_pipeline.figure")
 
-output_path = get_output_path("supp_figure_10_intermediate")
+output_path = get_output_path("supp_figure_13_intermediate")
 
 # %%
 feature_grid_path = create_panel_spatial_feature_grid(
@@ -135,7 +135,7 @@ panels = [
 
 build_figure_from_panels(
     panels,
-    output_path / "supp_figure_10_intermediate.svg",
+    output_path / "supp_figure_13_intermediate.svg",
     width=MAX_FIGURE_WIDTH,
     height=6.25,
 )

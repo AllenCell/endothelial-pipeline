@@ -1,16 +1,16 @@
 def main() -> None:
     """
-    **Supplemental Figure**. Analysis of the random fluctuations in the feature displacements.
+    **Supplemental Figure 7**. Analysis of the random fluctuations in the feature displacements.
 
     #supp-figure #dynamical-systems
 
     | Panel | Description                                                                                                     |
     | ----- | --------------------------------------------------------------------------------------------------------------- |
     | A     | Noise correlation vs lag for all datasets (mean over datasets).                                                 |
-    | B     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a 6 dyn/cm2 replicate.             |
-    | C     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a bistable 12 dyn/cm2 replicate.   |
-    | D     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a monostable 12 dyn/cm2 replicate. |
-    | E     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a 21 dyn/cm2 replicate.            |
+    | B     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a 6 dyn/cm² replicate.             |
+    | C     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a bistable 12 dyn/cm² replicate.   |
+    | D     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a monostable 12 dyn/cm² replicate. |
+    | E     | Contour of noise tensor entry sigma_11 over 2D slices of the state space for a 21 dyn/cm² replicate.            |
 
 
     ## Example usage
@@ -18,7 +18,7 @@ def main() -> None:
     To run the figure workflow:
 
     ```bash
-    uv run endopipe supp-figure-noise
+    uv run endopipe supp-figure-7-noise
     ```
 
     ## Figure panels
@@ -178,7 +178,7 @@ def main() -> None:
 
     build_figure_from_panels(
         panels,
-        output_path / "supp_figure_noise.svg",
+        output_path / "supp_figure_7_noise.svg",
         width=MAX_FIGURE_WIDTH,
         height=MAX_FIGURE_HEIGHT,
     )
