@@ -5,15 +5,15 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     """
     **Figure 5**. Analysis of the shear stress switch experiments
 
-    #main-figure #perturbation
+    #main-figure #shear-stress-switch
 
-    | Panel | Description                                                            | Notes                                  |
-    | ----- | ---------------------------------------------------------------------- | -------------------------------------- |
-    | A     | Example images from each flow switch regime                            |  Currently implemented as placeholder  |
-    | B     | Summary plot for "min to max" shear stress switch replicates           |                                        |
-    | C     | Summary plot for "max to min" shear stress switch replicates           |                                        |
-    | D     | Summary plot for "min to high" shear stress switch replicates          |                                        |
-    | E     | Summary plot for "max to medium" shear stress switch replicates        |                                        |
+    | Panel | Description                                                            |
+    | ----- | ---------------------------------------------------------------------- |
+    | A     | Example images from each flow switch regime                            |
+    | B     | Summary plot for "min to max" shear stress switch replicates           |
+    | C     | Summary plot for "max to min" shear stress switch replicates           |
+    | D     | Summary plot for "min to high" shear stress switch replicates          |
+    | E     | Summary plot for "max to medium" shear stress switch replicates        |
 
     ## Example usage
 
@@ -39,6 +39,9 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     import matplotlib.pyplot as plt
 
     from endo_pipeline.io import get_output_path
+    from endo_pipeline.library.visualize.data_example_figures import (
+        create_panel_flow_switch_examples,
+    )
     from endo_pipeline.library.visualize.figures import (
         FigurePanel,
         build_figure_from_panels,
@@ -54,6 +57,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     )
     from endo_pipeline.manifests import load_dataframe_manifest
     from endo_pipeline.settings.column_names import ColumnName as Column
+    from endo_pipeline.settings.examples import FLOW_SWITCH_EXAMPLE_IMAGES
     from endo_pipeline.settings.figures import MAX_FIGURE_HEIGHT, MAX_FIGURE_WIDTH
     from endo_pipeline.settings.manifest_names import (
         BOOTSTRAPPING_MANIFEST_NAMES,
@@ -68,9 +72,18 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     output_path = get_output_path(__file__)
 
-    placeholders = parse_placeholder_panels(include_panels, ["B", "C", "D", "E"])
+    image_panel_letter = "A"
+    summary_plot_panel_letters = ["B", "C", "D", "E"]
+    placeholders = parse_placeholder_panels(
+        include_panels, [image_panel_letter, *summary_plot_panel_letters]
+    )
 
-    # Example images will go here once implemented (panel A)
+    example_images_path = create_panel_flow_switch_examples(
+        examples=FLOW_SWITCH_EXAMPLE_IMAGES,
+        output_path=output_path,
+        figure_size=(MAX_FIGURE_WIDTH, 2.75),
+        **placeholders["A"],
+    )
 
     feature_manifest = load_dataframe_manifest(
         FEATURES_FILTERED_MANIFEST_NAMES[MIGRATION_COHERENCE_PATCH_TYPE]
@@ -105,8 +118,11 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     )
 
     path_dict: dict[str, Path] = {}
-    for regime, dataset_names, placeholder in zip(
-        datasets_by_regime.keys(), datasets_by_regime.values(), placeholders.values(), strict=True
+    for regime, dataset_names, placeholder_key in zip(
+        datasets_by_regime.keys(),
+        datasets_by_regime.values(),
+        summary_plot_panel_letters,
+        strict=True,
     ):
         df_flow_switch = build_dataframe_for_fixed_point_dataset_summary(
             dataset_names=dataset_names, all_flow_conditions=True, **summary_kwargs
@@ -120,25 +136,33 @@ def main(include_panels: UniqueStrList | None = None) -> None:
             figure_size=(3.25, 1.25),
             column_names=[Column.DiffAEData.POLAR_ANGLE, Column.DiffAEData.POLAR_RADIUS],
             color_by_column=Column.OpticalFlow.UNIT_VECTOR_MEAN,
-            **placeholder,
+            **placeholders[placeholder_key],
         )
 
     panels = [
         FigurePanel(
+            letter="A",
+            path=example_images_path,
+            x_position=0,
+            y_position=0,
+            x_offset=0.0,
+            y_offset=0.0,
+        ),
+        FigurePanel(
             letter="B",
             path=path_dict["min_to_max"],
             x_position=0,
-            y_position=2.75,
+            y_position=2.8,
             x_offset=0.0,
-            y_offset=0,
+            y_offset=0.05,
         ),
         FigurePanel(
             letter="C",
             path=path_dict["max_to_min"],
             x_position=3.25,
-            y_position=2.75,
+            y_position=2.8,
             x_offset=0.0,
-            y_offset=0.0,
+            y_offset=0.05,
         ),
         FigurePanel(
             letter="D",
@@ -146,7 +170,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
             x_position=0,
             y_position=5.4,
             x_offset=0.0,
-            y_offset=0.0,
+            y_offset=0.05,
         ),
         FigurePanel(
             letter="E",
@@ -154,13 +178,13 @@ def main(include_panels: UniqueStrList | None = None) -> None:
             x_position=3.25,
             y_position=5.4,
             x_offset=0.0,
-            y_offset=0.0,
+            y_offset=0.05,
         ),
     ]
 
     build_figure_from_panels(
         panels,
-        output_path / "figure_flow_switch.svg",
+        output_path / "figure_5.svg",
         width=MAX_FIGURE_WIDTH,
         height=MAX_FIGURE_HEIGHT,
     )

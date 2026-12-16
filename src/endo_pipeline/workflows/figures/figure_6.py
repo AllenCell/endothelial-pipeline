@@ -3,7 +3,7 @@ from endo_pipeline.cli import UniqueStrList
 
 def main(include_panels: UniqueStrList | None = None) -> None:
     """
-    **Figure 5**. Genetic perturbation of VE-cadherin selectively disrupts features
+    **Figure 6**. Genetic perturbation of VE-cadherin selectively disrupts features
     of cell state under 6 dyn/cm² shear stress
 
     #main-figure #perturbation
@@ -20,7 +20,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     To run the figure workflow:
 
     ```bash
-    uv run endopipe figure-5
+    uv run endopipe figure-6
     ```
 
     ## Figure panels
@@ -52,7 +52,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     )
     from endo_pipeline.manifests import load_dataframe_manifest
     from endo_pipeline.settings.column_names import ColumnName as Column
-    from endo_pipeline.settings.examples import FIGURE_5_EXAMPLE_IMAGES
+    from endo_pipeline.settings.examples import FIGURE_6_EXAMPLE_IMAGES
     from endo_pipeline.settings.figures import MAX_FIGURE_HEIGHT, MAX_FIGURE_WIDTH
     from endo_pipeline.settings.manifest_names import BOOTSTRAPPING_MANIFEST_NAMES
     from endo_pipeline.settings.migration_coherence import MIGRATION_COHERENCE_PATCH_TYPE
@@ -67,7 +67,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     # Example images of perturbation at low shear stress
     example_images_path = create_panel_perturbation_examples(
-        examples=FIGURE_5_EXAMPLE_IMAGES,
+        examples=FIGURE_6_EXAMPLE_IMAGES,
         output_path=output_path,
         figure_size=(MAX_FIGURE_WIDTH, 3.4),
         inset_coordinates=(50, 500),
@@ -181,7 +181,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
     ]
 
     build_figure_from_panels(
-        panels, output_path / "figure_5.svg", width=MAX_FIGURE_WIDTH, height=MAX_FIGURE_HEIGHT
+        panels, output_path / "figure_6.svg", width=MAX_FIGURE_WIDTH, height=MAX_FIGURE_HEIGHT
     )
 
 
