@@ -2,6 +2,8 @@ name: cdh5_seg_validations
 workflow: run_cdh5_classic_segmentation (manifest updated manually)
 parameters: {}
 locations:
+  20250224_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20250224_20X/P{{position}}/20250224_20X_P{{position}}_T{{timepoint}}.ome.tiff
   20250319_20X:
     path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20250319_20X/P{{position}}/20250319_20X_P{{position}}_T{{timepoint}}.ome.tiff
   20250326_20X:
@@ -56,3 +58,13 @@ locations:
     path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20260302_20X/P{{position}}/20260302_20X_P{{position}}_T{{timepoint}}.ome.tiff
   20260304_20X:
     path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20260304_20X/P{{position}}/20260304_20X_P{{position}}_T{{timepoint}}.ome.tiff
+  20260316_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20260316_20X/P{{position}}/20260316_20X_P{{position}}_T{{timepoint}}.ome.tiff
+  20260318_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20260318_20X/P{{position}}/20260318_20X_P{{position}}_T{{timepoint}}.ome.tiff
+  20260323_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20260323_20X/P{{position}}/20260323_20X_P{{position}}_T{{timepoint}}.ome.tiff
+  20261021_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20261021_20X/P{{position}}/20261021_20X_P{{position}}_T{{timepoint}}.ome.tiff
+  20261028_20X:
+    path: //allen/aics/endothelial/morphological_features/segmentations/cdh5_classic_seg_validations/20261028_20X/P{{position}}/20261028_20X_P{{position}}_T{{timepoint}}.ome.tiff

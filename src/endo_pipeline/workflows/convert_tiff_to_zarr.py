@@ -161,23 +161,28 @@ def convert_tiff_to_zarr_for_row(row):
     """Convert Tiffs to Zarr for single row in conversion CSV."""
 
     total_timepoints = row["duration"]
+    n_channels = 1
+
+    # Validation images are only saved every 48 frames and have multiple channels
+    if "cdh5_seg_validations" in row["save_zarr_path"]:
+        total_timepoints = total_timepoints // VALIDATION_SAVE_INTERVAL_IN_FRAMES
+        n_channels = 8
 
     if "grid_seg_zarr" in row["save_zarr_path"]:
+        # Grid segmentation only has a single, fixed resolution level
         level_shapes = [
             (total_timepoints, 1, 1, 856, 872),
-        ]
-    elif "cdh5_seg_validations" in row["save_zarr_path"]:
-        total_timepoints = total_timepoints // VALIDATION_SAVE_INTERVAL_IN_FRAMES
-        level_shapes = [
-            (total_timepoints, 8, 1, 1712, 1744),
-            (total_timepoints, 8, 1, 856, 872),
-            (total_timepoints, 8, 1, 428, 436),
         ]
     else:
+        # Read first segmentation Tiff to get image dimensions, since newer flow-switch
+        # data has different dimensions after reassembling the 3i microscope
+        first_tiff_path = collected_individual_timepoint_paths(row["tiff_seg_dir"])[0][1]
+        size_y, size_x = BioImage(first_tiff_path).shape[-2:]
+
+        # Full resolution level followed by two levels each downsampled by 2
         level_shapes = [
-            (total_timepoints, 1, 1, 1712, 1744),
-            (total_timepoints, 1, 1, 856, 872),
-            (total_timepoints, 1, 1, 428, 436),
+            (total_timepoints, n_channels, 1, size_y // 2**level, size_x // 2**level)
+            for level in range(3)
         ]
 
     write_timelapse_from_dir_explicit_levels_single(
