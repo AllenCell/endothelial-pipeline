@@ -18,34 +18,34 @@ columns:
   denoised_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image
 locations:
   latent_8:
-    fmsid: a58fdced021844dfbaac8dd3d7016fa7
+    fmsid: cc5476036ea54274a974dd57f7f1a22c
     path: null
     s3uri: null
   latent_16:
-    fmsid: 08f02ae557a14b3c90c19b1aef9b4d99
+    fmsid: d5b64bf09e64477a98c53bba51ca2c3a
     path: null
     s3uri: null
   latent_32:
-    fmsid: a82cfc001dac4864912e6e9b31659967
+    fmsid: ba6058681e4b4df1886f1113b4de4844
     path: null
     s3uri: null
   latent_64:
-    fmsid: 707e8752553b4fe583bcfa1da9237739
+    fmsid: 164834949d5741cfa647bf8254394a23
     path: null
     s3uri: null
   latent_128:
-    fmsid: ef82853d73ee47f69f1ac0a6893ac614
+    fmsid: 22b46ce14095434e850782daec478d54
     path: null
     s3uri: null
   latent_256:
-    fmsid: 89589540cd244dcabd53ac7e658d68e2
+    fmsid: 6ff5640d88ab4f2abe9ba2c905a9da49
     path: null
     s3uri: null
   latent_512:
-    fmsid: 18fc8b0c798e40a2b04a8539cc2ddf9d
+    fmsid: 072d39276ce7424c93016fad3c7d7e09
     path: null
     s3uri: null
   latent_1024:
-    fmsid: 0739283c6b33463ebd62de6704b14118
+    fmsid: d2b77d6b03564aa98e265870a6a3559c
     path: null
     s3uri: null

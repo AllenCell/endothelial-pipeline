@@ -8,6 +8,6 @@ parameters:
 columns: {}
 locations:
   latent_512:
-    fmsid: 1b20e8ad5a9b4e0195179e792e89abd7
+    fmsid: b72f613d38ef4ad7bb2fe9bc12f1e148
     path: null
     s3uri: null
