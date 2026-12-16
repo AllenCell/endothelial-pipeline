@@ -266,3 +266,20 @@ points at the per-(manifest, run) metrics parquet. The companion plot
 workflow loads all of these manifests and renders the supplementary
 bar chart without re-running inference.
 """
+
+CROP_SHIFT_DATASETS: list[str] = [
+    "20250319_20X",
+    "20250714_20X",
+    "20250827_20X",
+    "20251001_20X",
+    "20260114_20X",
+    "20260304_20X",
+]
+"""Default datasets for the crop shift sensitivity analysis (three used to fit
+the PCA and three held out)."""
+
+CROP_SHIFT_DISTANCES: list[int] = [1, 2, 4, 8]
+"""Default crop shift distances [pixels] for the crop shift sensitivity analysis."""
+
+CROP_SHIFT_TIMEPOINT_QUANTILES: tuple[float, ...] = (0.15, 0.5, 0.85)
+"""Quantiles of each position's timepoint range used in the crop shift sensitivity analysis."""
