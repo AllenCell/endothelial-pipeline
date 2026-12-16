@@ -2,9 +2,7 @@ name: diffae_evaluation_dataframe_cell_centered
 workflow: create_diffae_eval_dataframe
 parameters:
   patch_type: cell_centered
-  z_slice_offsets:
-  - 4
-  - 11
+  z_slice_offsets: [4, 11]
 columns:
   path: Path to source image file for model training and evaluation
   T: Timepoint (frame number) to use when loading images for model training and evaluation
