@@ -94,8 +94,8 @@ def main(include_movies: UniqueIntList | None = None) -> None:
     from endo_pipeline.settings.examples import (
         FIGURE_1_BIO_SYSTEM_EXAMPLE_IMAGES,
         FIGURE_3_EXAMPLE_IMAGES,
-        FIGURE_5_EXAMPLE_IMAGES,
-        FLOW_SWITCH_EXAMPLE_IMAGES,
+        FIGURE_6_EXAMPLE_IMAGES,
+        FLOW_SWITCH_MOVIE_EXAMPLES,
         SUPP_FIG_RETRACTION_FIBER_BLOB,
     )
 
@@ -121,12 +121,12 @@ def main(include_movies: UniqueIntList | None = None) -> None:
         movie_examples_and_types.append((example, "fov"))
 
     # Figure 5: S18-S21 (4 examples x 1 video: stitched)
-    for example in FLOW_SWITCH_EXAMPLE_IMAGES:
+    for example in FLOW_SWITCH_MOVIE_EXAMPLES:
         movie_examples_and_types.append((example, "stitched"))
 
     # Figure 6: S22-S26 (3 examples x 2 videos: stitched + FOV, + 1 inset for
     # knock_down; skip stitched and fov for datasets in Figure 1)
-    for example in FIGURE_5_EXAMPLE_IMAGES:
+    for example in FIGURE_6_EXAMPLE_IMAGES:
         if example.dataset_name not in fig1_datasets:
             movie_examples_and_types.append((example, "stitched"))
             movie_examples_and_types.append((example, "fov"))

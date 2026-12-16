@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import cv2
 import dask.config
@@ -457,12 +457,13 @@ def create_timelapse_movie(
     else:
         frames = build_movie_frames_in_parallel(build_frame, timepoints, num_workers)
 
-    with imageio.get_writer(
-        output_path / file_name,
-        fps=frames_per_second,
-        codec="libx264",
-        format="FFMPEG",  # type: ignore[arg-type]
-        ffmpeg_params=[
+    # imageio's stubs type `format` as a Format object (it is a str at runtime), so
+    # writer settings are passed as a dict to keep `format` as a plain string
+    writer_kwargs: dict[str, Any] = {
+        "fps": frames_per_second,
+        "codec": "libx264",
+        "format": "FFMPEG",
+        "ffmpeg_params": [
             "-pix_fmt",
             "yuv420p",  # required for Windows/QuickTime
             "-profile:v",
@@ -472,9 +473,14 @@ def create_timelapse_movie(
             "-crf",
             "23",  # keeps large movies under ~150 MB
         ],
-    ) as writer:
+    }
+
+    # Bind the writer before entering the context because imageio's stubs type
+    # `__enter__` as returning the base reader/writer class, which lacks `append_data`
+    writer = imageio.get_writer(output_path / file_name, **writer_kwargs)
+    with writer:
         for frame in tqdm(frames, total=len(timepoints), desc=f"{dataset_name}: Creating movie"):
-            writer.append_data(frame)  # type: ignore[attr-defined]
+            writer.append_data(frame)
 
 
 def create_stitched_timelapse_movie_for_example(

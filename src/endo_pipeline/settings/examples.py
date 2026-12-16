@@ -609,7 +609,7 @@ SUPP_FIG_RETRACTION_FIBER_BLOB: ExampleImage = ExampleImage(
 )
 """Example image for illustrating spatial correlation of retraction fibers and bright blobs."""
 
-FLOW_SWITCH_EXAMPLE_IMAGES: list[ExampleImage] = [
+FLOW_SWITCH_MOVIE_EXAMPLES: list[ExampleImage] = [
     ExampleImage(
         dataset_name="20250224_20X",
         description="flow switch from 6 to 21 dyn/cm2",
