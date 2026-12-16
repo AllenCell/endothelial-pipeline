@@ -5,7 +5,42 @@ parameters:
   model_run_name: latent_512
   random_seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
   datasets: [20250611_20X, 20250618_20X, 20250319_20X, 20260304_20X]
-columns: {}
+columns:
+  dataset: Name of dataset
+  position: Zarr file position (FOV) of the corresponding segmentation or patch
+  frame_number: Timepoint [frames]
+  crop_index: Unique integer index of a patch (crop) trajectory across dataset, FOV, and XY-position
+  start_x: X coordinate of upper left corner of patch [pixels] (zarr resolution level 1)
+  start_y: Y coordinate of upper left corner of patch [pixels] (zarr resolution level 1)
+  model_manifest_name: Manifest name of model used to generate latent vectors
+  run_name: Run name of model used to generate latent vectors
+  example_key: Key representing example image dataset name, position, timepoint, and crop start
+  random_seed: Random number generator seed
+  self_correlations: Pearson correlation between input image and itself
+  self_ssim: Structural Similarity Index (SSIM) between input image and itself
+  self_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and itself
+  self_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and itself
+  self_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and itself
+  baseline_correlations: Pearson correlation between ground truth and next timepoint
+  baseline_ssim: Structural Similarity Index (SSIM) between ground truth and next timepoint
+  baseline_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and next timepoint
+  baseline_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and next timepoint
+  baseline_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between ground truth and next timepoint
+  denoised_correlations: Pearson correlation between input and denoised image
+  denoised_ssim: Structural Similarity Index (SSIM) between input and denoised image
+  denoised_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image
+  denoised_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and denoised image
+  denoised_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and denoised image
+  scrambled_image_correlations: Pearson correlation between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_ssim: Structural Similarity Index (SSIM) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from latent vector of scrambled pixels
+  scrambled_latent_correlations: Pearson correlation between input image and image denoised from scrambled latent vector
+  scrambled_latent_ssim: Structural Similarity Index (SSIM) between input image and image denoised from scrambled latent vector
+  scrambled_latent_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and image denoised from scrambled latent vector
+  scrambled_latent_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and image denoised from scrambled latent vector
+  scrambled_latent_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from scrambled latent vector
 locations:
   latent_512:
     fmsid: 478d96db24bd4757b6e7e3e8ff08b2a4
