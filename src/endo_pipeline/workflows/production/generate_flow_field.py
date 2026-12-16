@@ -1,5 +1,8 @@
+from typing import Annotated
+
+from cyclopts import Parameter
+
 from endo_pipeline.cli import Datasets, PatchType, StrList
-from endo_pipeline.settings.column_names import ColumnName as Column
 
 
 def main(
@@ -7,8 +10,8 @@ def main(
     columns: StrList | None = None,
     datasets: Datasets | None = None,
     output_file_name_suffix: str | None = None,
-    kernel_bandwidths_dynamics: dict[Column.DiffAEData, float] | None = None,
-    bin_widths_dynamics: dict[Column.DiffAEData, float] | None = None,
+    kernel_bandwidths_dynamics: Annotated[dict[str, float] | None, Parameter(parse=False)] = None,
+    bin_widths_dynamics: Annotated[dict[str, float] | None, Parameter(parse=False)] = None,
     overwrite_results: bool = True,
 ) -> None:
     """
@@ -88,10 +91,14 @@ def main(
         distinguish outputs from parameter sweeps.
     kernel_bandwidths_dynamics
         Optional map of feature column to kernel bandwidth used for drift
-        estimation. Defaults to `KERNEL_BANDWIDTHS_DYNAMICS`.
+        estimation.
+        Not available from the command line; set when called from another
+        workflow (e.g. `bandwidth-binwidth-sweep`).
     bin_widths_dynamics
         Optional map of feature column to bin width used for the drift
-        estimation grid. Defaults to `BIN_WIDTHS_DYNAMICS`.
+        estimation grid.
+        Not available from the command line; set when called from another
+        workflow (e.g. `bandwidth-binwidth-sweep`).
     overwrite_results
         True to regenerate outputs for datasets that already have results in
         the output manifests, False to skip them.
@@ -157,11 +164,20 @@ def main(
 
     output_path = get_output_path(__file__)
 
-    if kernel_bandwidths_dynamics is None:
-        kernel_bandwidths_dynamics = KERNEL_BANDWIDTHS_DYNAMICS
+    # Empty dicts fall back to the defaults below; warn so this isn't silent
+    if kernel_bandwidths_dynamics is not None and not kernel_bandwidths_dynamics:
+        logger.warning(
+            "Empty dict passed for kernel_bandwidths_dynamics. "
+            "Using default KERNEL_BANDWIDTHS_DYNAMICS instead."
+        )
+    if bin_widths_dynamics is not None and not bin_widths_dynamics:
+        logger.warning(
+            "Empty dict passed for bin_widths_dynamics. Using default BIN_WIDTHS_DYNAMICS instead."
+        )
 
-    if bin_widths_dynamics is None:
-        bin_widths_dynamics = BIN_WIDTHS_DYNAMICS
+    kernel_bandwidths_dict = kernel_bandwidths_dynamics or KERNEL_BANDWIDTHS_DYNAMICS
+
+    bin_widths_dict = bin_widths_dynamics or BIN_WIDTHS_DYNAMICS
 
     dataset_names = datasets or get_datasets_in_collection(DEFAULT_DATASETS_DYNAMICS_VIS)
 
@@ -216,11 +232,11 @@ def main(
         kernels.append(
             KramersMoyalKernel(
                 name=KERNEL_NAMES_DYNAMICS[column_name],
-                bandwidth=kernel_bandwidths_dynamics[column_name],
+                bandwidth=kernel_bandwidths_dict[column_name],
                 period=KERNEL_PERIODS_DYNAMICS[column_name],
             )
         )
-        bin_widths.append(bin_widths_dynamics[column_name])
+        bin_widths.append(bin_widths_dict[column_name])
 
     # Add parameters to dataframe manifests for traceability
     for output_dataframe_manifest in [
