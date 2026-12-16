@@ -18,10 +18,10 @@ columns:
   denoised_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image
 locations:
   latent_512:
-    fmsid: 843045a09ded49e6842cd41a5d16d35f
+    fmsid: 321a84751b194a89a10d7e86719536ab
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_cdh5_conditioned/latent_512.parquet
   latent_1024:
-    fmsid: 7900f6511abc464bbd357de8e1a3e569
+    fmsid: 80f206f52eb346fea693ea813230a8e1
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_cdh5_conditioned/latent_1024.parquet
