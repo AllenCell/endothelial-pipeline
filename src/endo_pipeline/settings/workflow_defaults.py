@@ -283,3 +283,6 @@ CROP_SHIFT_DISTANCES: list[int] = [1, 2, 4, 8]
 
 CROP_SHIFT_TIMEPOINT_QUANTILES: tuple[float, ...] = (0.15, 0.5, 0.85)
 """Quantiles of each position's timepoint range used in the crop shift sensitivity analysis."""
+
+CROP_NOISE_PERCENTS: list[int] = [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+"""Default percents of crop pixels replaced with noise for the crop noise sensitivity analysis."""
