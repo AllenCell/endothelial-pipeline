@@ -50,6 +50,30 @@ def main(manifest_names: UniqueStrList | None = None, reload_columns: bool = Fal
 
     logger = logging.getLogger(__name__)
 
+    # Readable labels for the model comparison metrics and for the image compared to the input
+    # image in each model comparison type, used to fill in model comparison metric descriptions
+    model_comparison_metric_labels = {
+        Column.ModelComparisonMetric.CORRELATION: "Pearson correlation",
+        Column.ModelComparisonMetric.SSIM: "Structural Similarity Index (SSIM)",
+        Column.ModelComparisonMetric.LPIPS: "Learned Perceptual Image Patch Similarity (LPIPS)",
+        Column.ModelComparisonMetric.MEAN_ORIENTATION_DIFFERENCE: (
+            "Mean cell orientation difference (degrees)"
+        ),
+        Column.ModelComparisonMetric.MEAN_RELATIVE_ASPECT_RATIO: "Mean relative cell aspect ratio",
+    }
+    model_comparison_type_labels = {
+        Column.ModelComparisonType.SELF: "itself",
+        Column.ModelComparisonType.BASELINE: "next timepoint",
+        Column.ModelComparisonType.DENOISED: "denoised image",
+        Column.ModelComparisonType.SCRAMBLED_IMAGE: (
+            "image denoised from latent vector of scrambled pixels"
+        ),
+        Column.ModelComparisonType.SCRAMBLED_LATENT: "image denoised from scrambled latent vector",
+    }
+
+    # Column names defined individually, which keep their own descriptions
+    named_columns = {value for value in vars(Column).values() if isinstance(value, str)}
+
     template_expansions = {
         ColumnTemplate.NUCLEI_WITH_MOST_OVERLAP: [0, 1, 2, 3, 4, 5, 6],
         ColumnTemplate.NUCLEI_WITH_MOST_OVERLAP_CENTROID_X: [0, 1, 2, 3, 4, 5, 6],
@@ -116,6 +140,13 @@ def main(manifest_names: UniqueStrList | None = None, reload_columns: bool = Fal
             ("polar_theta", "polar_r"),
             ("polar_r", "polar_r"),
         ],
+        # Each option is a pair of (column name arguments, description arguments)
+        ColumnTemplate.MODEL_COMPARISON_METRIC: [
+            ((comparison, metric), (metric_label, comparison_label))
+            for comparison, comparison_label in model_comparison_type_labels.items()
+            for metric, metric_label in model_comparison_metric_labels.items()
+            if ColumnTemplate.MODEL_COMPARISON_METRIC % (comparison, metric) not in named_columns
+        ],
     }
 
     column_descriptions = {}
@@ -147,6 +178,9 @@ def main(manifest_names: UniqueStrList | None = None, reload_columns: bool = Fal
                     if isinstance(option, str) and ":" in option:
                         options = option.split(":")
                         column_descriptions[name % options[0]] = description % options[1]
+                    elif isinstance(option, tuple) and all(isinstance(o, tuple) for o in option):
+                        name_args, description_args = option
+                        column_descriptions[name % name_args] = description % description_args
                     else:
                         column_descriptions[name % option] = description % option
             else:
