@@ -14,11 +14,12 @@ from endo_pipeline.settings.column_names import ColumnName as Column
 CROP_KIND_NOISE = "noise"
 """Crop kind for a grid crop with a fraction of its pixels replaced by noise."""
 
-REFERENCE_NEXT_FRAME = "next frame"
-"""Reference label for PC changes relative to the same crop in the next frame."""
-
-REFERENCE_UNNOISED = "unnoised crop"
-"""Reference label for PC changes relative to the same crop without noise."""
+EXAMPLE_KIND_ORDER: dict[str, int] = {
+    CROP_KIND_BASE: 0,
+    CROP_KIND_NEXT_FRAME: 1,
+    CROP_KIND_NOISE: 2,
+}
+"""Order of crop kinds in example plots, with the next frame right after the unnoised crop."""
 
 
 def add_pixel_noise(
@@ -69,7 +70,7 @@ def build_noised_crops(
     rng: np.random.Generator,
 ) -> tuple[np.ndarray, pd.DataFrame]:
     """
-    Build the unnoised, noised, and next-frame crop for each grid crop.
+    Build the unnoised, noised, and next-frame crops for each grid crop.
 
     Noise is drawn with the per-channel mean and standard deviation of `image`, so that noised
     pixels have the same intensity distribution as the field of view.
@@ -94,7 +95,7 @@ def build_noised_crops(
     :
         Stacked crops with shape (crop, channel, y, x) and one row of crop metadata per crop. Crops
         are ordered by variant (unnoised, each noise percent in increasing order, next frame) and
-        then by grid crop.
+        then by grid crop. This is also the plot order.
     """
 
     starts = crop_starts[[Column.DiffAEData.START_Y, Column.DiffAEData.START_X]].reset_index(
@@ -122,6 +123,48 @@ def build_noised_crops(
     )
 
     return np.concatenate([base, *noised, next_frame]), metadata
+
+
+def get_example_crops(
+    crops: np.ndarray, crop_metadata: pd.DataFrame
+) -> tuple[np.ndarray, list[str]]:
+    """
+    Get every variant of the middle grid crop of a frame and its condition label, for plotting.
+
+    The middle grid crop is the middle one in the order of `crop_metadata`, which is usually near
+    the center of the field of view.
+
+    Parameters
+    ----------
+    crops
+        Stacked crops from `build_noised_crops` with shape (crop, channel, y, x).
+    crop_metadata
+        Crop metadata from `build_noised_crops`, in the same order as `crops`.
+
+    Returns
+    -------
+    :
+        Crops of the middle grid crop with shape (variant, channel, y, x), and the condition label
+        of each variant. Variants are in the order of `EXAMPLE_KIND_ORDER`, so the next-frame crop
+        is right after the unnoised crop for comparison, and noised crops follow in increasing order.
+    """
+
+    start_columns = [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]
+    starts = crop_metadata.loc[crop_metadata["kind"] == CROP_KIND_BASE, start_columns]
+    start_y, start_x = starts.iloc[len(starts) // 2]
+    is_example = (crop_metadata[Column.DiffAEData.START_Y] == start_y) & (
+        crop_metadata[Column.DiffAEData.START_X] == start_x
+    )
+    example_metadata = crop_metadata.reset_index(drop=True)[is_example.to_numpy()].sort_values(
+        "kind", key=lambda kinds: kinds.map(EXAMPLE_KIND_ORDER), kind="stable"
+    )
+    labels = [
+        get_noise_condition_label(kind, percent)
+        for kind, percent in zip(
+            example_metadata["kind"], example_metadata["noise_percent"], strict=True
+        )
+    ]
+    return crops[example_metadata.index.to_numpy()], labels
 
 
 def get_noise_condition_label(kind: str, noise_percent: int) -> str:
@@ -152,12 +195,11 @@ def calculate_crop_noise_deltas(
     crop_pcs: pd.DataFrame, pc_columns: list[str], pc_sds: np.ndarray
 ) -> pd.DataFrame:
     """
-    Calculate the change in each PC between noised crops and two references.
+    Add the change in each PC relative to the unnoised crop.
 
-    The references are the same crop in the next frame and the same crop without noise. Relative
-    to the next frame, the unnoised crop is included as the 0% condition. Relative to the
-    unnoised crop, the next-frame crop is included as a reference condition. Changes are given as a
-    percent of the PC standard deviation.
+    Changes are given as a percent of the PC standard deviation, in one "pct_sd_<pc>" column per
+    PC, for the noised crops and for the next-frame crop. The unnoised crops are kept with their PC
+    values, so the result has every crop, and their changes are NaN.
 
     Parameters
     ----------
@@ -171,23 +213,18 @@ def calculate_crop_noise_deltas(
     Returns
     -------
     :
-        One row per crop and reference with the reference label, condition label, and PC changes.
+        One row per crop with its metadata, PC values, condition label, and PC changes. Unnoised
+        crops come first, followed by the other crops in their order in `crop_pcs`.
     """
 
-    deltas = pd.concat(
-        [
-            calculate_pc_deltas(crop_pcs, pc_columns, pc_sds, CROP_KIND_NEXT_FRAME).assign(
-                reference=REFERENCE_NEXT_FRAME
-            ),
-            calculate_pc_deltas(crop_pcs, pc_columns, pc_sds, CROP_KIND_BASE).assign(
-                reference=REFERENCE_UNNOISED
-            ),
-        ],
+    is_base = crop_pcs["kind"] == CROP_KIND_BASE
+    crop_deltas = pd.concat(
+        [crop_pcs[is_base], calculate_pc_deltas(crop_pcs, pc_columns, pc_sds)],
         ignore_index=True,
     )
-    deltas["condition"] = [
+    crop_deltas["condition"] = [
         get_noise_condition_label(kind, percent)
-        for kind, percent in zip(deltas["kind"], deltas["noise_percent"], strict=True)
+        for kind, percent in zip(crop_deltas["kind"], crop_deltas["noise_percent"], strict=True)
     ]
 
-    return deltas
+    return crop_deltas

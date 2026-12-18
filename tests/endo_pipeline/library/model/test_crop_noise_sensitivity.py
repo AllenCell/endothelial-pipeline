@@ -4,11 +4,10 @@ import pytest
 
 from endo_pipeline.library.model.crop_noise_sensitivity import (
     CROP_KIND_NOISE,
-    REFERENCE_NEXT_FRAME,
-    REFERENCE_UNNOISED,
     add_pixel_noise,
     build_noised_crops,
     calculate_crop_noise_deltas,
+    get_example_crops,
 )
 from endo_pipeline.library.model.crop_shift_sensitivity import CROP_KIND_BASE, CROP_KIND_NEXT_FRAME
 from endo_pipeline.settings.column_names import ColumnName as Column
@@ -64,6 +63,12 @@ def test_build_noised_crops():
     assert changed[:3].mean() == pytest.approx(0.1, abs=0.1)
     assert changed[3:].mean() == pytest.approx(0.5, abs=0.1)
 
+    example, labels = get_example_crops(crops, metadata)
+
+    # the middle grid crop, with the next frame right after the unnoised crop
+    assert labels == ["0%", "next frame", "10%", "50%"]
+    np.testing.assert_array_equal(example, crops[[1, 10, 4, 7]])
+
 
 def test_calculate_crop_noise_deltas():
     key = {
@@ -82,12 +87,9 @@ def test_calculate_crop_noise_deltas():
         ]
     )
 
-    deltas = calculate_crop_noise_deltas(crop_pcs, ["pc_1"], np.array([2.0]))
+    crop_deltas = calculate_crop_noise_deltas(crop_pcs, ["pc_1"], np.array([2.0]))
 
-    to_next_frame = deltas[deltas["reference"] == REFERENCE_NEXT_FRAME]
-    assert to_next_frame["condition"].tolist() == ["0%", "10%", "100%"]
-    assert to_next_frame["pct_sd_pc_1"].tolist() == [50.0, 25.0, 150.0]
-
-    to_unnoised = deltas[deltas["reference"] == REFERENCE_UNNOISED]
-    assert to_unnoised["condition"].tolist() == ["10%", "100%", "next frame"]
-    assert to_unnoised["pct_sd_pc_1"].tolist() == [25.0, 200.0, 50.0]
+    # one row per crop, keeping the PC values, with changes relative to the unnoised crop
+    assert crop_deltas["pc_1"].tolist() == [1.0, 1.5, 5.0, 2.0]
+    assert crop_deltas["condition"].tolist() == ["0%", "10%", "100%", "next frame"]
+    np.testing.assert_array_equal(crop_deltas["pct_sd_pc_1"], [np.nan, 25.0, 200.0, 50.0])

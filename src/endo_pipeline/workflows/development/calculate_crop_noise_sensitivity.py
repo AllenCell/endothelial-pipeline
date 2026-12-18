@@ -19,14 +19,14 @@ def main(
     noise, for each noise percent. Noise is drawn with the per-channel mean and standard deviation
     of the preprocessed field of view, so noised pixels have the same intensity distribution as the
     image. It encodes the unnoised, noised, and next-frame crops and projects each latent vector
-    onto the PCA used by the pipeline. For the first selected frame of each dataset, it also plots
-    example crops at every noise percent.
+    onto the PCA used by the pipeline.
 
-    PC changes are compared to two references. Relative to the same crop in the next frame, the
-    unnoised crop (0%) gives the natural frame-to-frame change, and noised crops show how much
-    noise adds to it. Relative to the unnoised crop, noised crops show the change from noise alone,
-    and the next-frame crop is included for comparison. Changes are reported as a percent of each
-    PC's standard deviation over the PCA fit data.
+    PC changes of the noised crops are calculated relative to the unnoised crop. As a reference,
+    the change between the unnoised crop and the same crop in the next frame is included, similar
+    to the crop shift sensitivity workflow. Changes are reported as a percent of each PC's standard
+    deviation over the PCA fit data. The PCs and changes of every crop are saved in one dataframe.
+    The workflow also plots one example crop per dataset, from the first selected frame, with the
+    next-frame crop right next to the unnoised crop, followed by the noised crops.
 
     For each dataset, the workflow selects positions and an early, a middle, and a late timepoint
     that have a next frame, the same as the crop shift sensitivity workflow.
@@ -43,7 +43,7 @@ def main(
 
     ```bash
     uv run endopipe calculate-crop-noise-sensitivity --datasets DATASET_NAME \
-        --noise-percents 1 10 50 100 -g 1
+        --noise-percents 1 10 25 50 -g 1
     ```
 
     ## Workflow demo
@@ -57,7 +57,7 @@ def main(
         List of datasets or dataset collections to use. Defaults to the crop shift sensitivity
         datasets (three used to fit the PCA and three held out).
     noise_percents
-        Percents of crop pixels to replace with noise. Defaults to 1, 5, 10, and 20 to 100 in steps
+        Percents of crop pixels to replace with noise. Defaults to 1, 5, 10, and 20 to 50 in steps
         of 10.
     num_positions
         Number of positions to use per dataset.
@@ -87,8 +87,10 @@ def main(
     from endo_pipeline.library.model.crop_noise_sensitivity import (
         build_noised_crops,
         calculate_crop_noise_deltas,
+        get_example_crops,
     )
     from endo_pipeline.library.model.crop_shift_sensitivity import (
+        CROP_KIND_BASE,
         calculate_similarity_to_stored_latents,
         encode_and_project_crops,
         select_crop_shift_timepoints,
@@ -172,6 +174,9 @@ def main(
     ]
 
     all_crop_pcs = []
+    example_crops = []
+    example_row_titles = []
+    example_column_titles: list[str] = []
     min_cosine_similarity = 1.0
 
     for dataset_name in dataset_names:
@@ -194,7 +199,7 @@ def main(
         selected = select_crop_shift_timepoints(
             filtered_dataframe, num_positions, timepoint_quantiles
         )
-        examples_plotted = False
+        has_example = False
 
         for position, timepoints in selected.items():
             zarr_location = get_zarr_location_for_position(dataset_config, position)
@@ -225,16 +230,12 @@ def main(
                 )
                 latents, pcs = encode_and_project_crops(model, pca, crops, num_pcs, NUM_GPUS)
 
-                # Plot example crops for the first selected frame of each dataset
-                if not examples_plotted:
-                    plot_crop_noise_examples(
-                        crops,
-                        crop_metadata,
-                        output_path,
-                        file_name=f"crop_noise_examples_{dataset_name}",
-                        title=f"{dataset_name} position {position} timepoint {timepoint}",
-                    )
-                    examples_plotted = True
+                # Keep one example crop from the first selected frame of each dataset
+                if not has_example:
+                    example, example_column_titles = get_example_crops(crops, crop_metadata)
+                    example_crops.append(example)
+                    example_row_titles.append(f"{dataset_name}\nP{position} T{timepoint}")
+                    has_example = True
 
                 identifiers = {
                     Column.DATASET: dataset_name,
@@ -272,22 +273,18 @@ def main(
     if min_cosine_similarity < 0.999:
         logger.warning("Re-encoded crops differ from stored latents. Check preprocessing.")
 
-    crop_pcs = pd.concat(all_crop_pcs, ignore_index=True)
-    deltas = calculate_crop_noise_deltas(crop_pcs, pc_columns, pc_sds)
-    summary = pd.concat(
-        [
-            summarize_crop_shift_deltas(reference_deltas, pc_columns).assign(reference=reference)
-            for reference, reference_deltas in deltas.groupby("reference", sort=False)
-        ],
-        ignore_index=True,
+    crop_deltas = calculate_crop_noise_deltas(
+        pd.concat(all_crop_pcs, ignore_index=True), pc_columns, pc_sds
     )
+    deltas = crop_deltas[crop_deltas["kind"] != CROP_KIND_BASE]
+    summary = summarize_crop_shift_deltas(deltas, pc_columns)
 
-    crop_pcs.to_parquet(output_path / "crop_pcs.parquet")
-    deltas.to_parquet(output_path / "crop_noise_deltas.parquet")
+    crop_deltas.to_parquet(output_path / "crop_noise_pcs.parquet")
     summary.to_csv(output_path / "crop_noise_summary.csv", index=False)
     plot_crop_noise_sensitivity(deltas, pc_columns, output_path)
-
-    print(summary.round(2).to_string(index=False))
+    plot_crop_noise_examples(
+        np.stack(example_crops), example_column_titles, example_row_titles, output_path
+    )
 
 
 if __name__ == "__main__":
