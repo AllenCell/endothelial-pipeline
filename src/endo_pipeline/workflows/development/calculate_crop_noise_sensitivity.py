@@ -115,6 +115,7 @@ def main(
     from endo_pipeline.settings.diffae_feature_dataframes import DIFFAE_FEATURE_COLUMN_NAMES
     from endo_pipeline.settings.examples import SUPP_FIG_PARAM_SWEEP
     from endo_pipeline.settings.image_data import DIFFAE_ZARR_RESOLUTION_LEVEL, Z_SLICE_OFFSETS
+    from endo_pipeline.settings.unicode import UnicodeCharacters as Unicode
     from endo_pipeline.settings.workflow_defaults import (
         CROP_NOISE_DATASET_COLLECTION_NAME,
         CROP_NOISE_PERCENTS,
@@ -301,12 +302,17 @@ def main(
             continue
 
         position, (timepoint,) = next(iter(selected.items()))
+        dataset_config = load_dataset_config(dataset_name)
         crops, crop_metadata = build_frame_crops(
-            load_dataset_config(dataset_name), filtered_dataframe, position, timepoint
+            dataset_config, filtered_dataframe, position, timepoint
         )
         example, example_column_titles = get_example_crops(crops, crop_metadata)
         example_crops.append(example)
-        example_row_titles.append(f"{dataset_name}\nP{position} T{timepoint}")
+        shear_stress_bin = dataset_config.flow_conditions[-1].shear_stress_bin
+        example_row_titles.append(
+            f"{shear_stress_bin} dyn/cm{Unicode.SQUARED}\n"
+            f"Replicate {dataset_config.replicate_number}"
+        )
 
     if example_crops:
         plot_crop_noise_examples(
