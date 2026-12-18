@@ -25,11 +25,14 @@ def main(
     the change between the unnoised crop and the same crop in the next frame is included, similar
     to the crop shift sensitivity workflow. Changes are reported as a percent of each PC's standard
     deviation over the PCA fit data. The PCs and changes of every crop are saved in one dataframe.
-    The workflow also plots one example crop per dataset, from the first selected frame, with the
-    next-frame crop right next to the unnoised crop, followed by the noised crops.
 
     For each dataset, the workflow selects positions and an early, a middle, and a late timepoint
     that have a next frame, the same as the crop shift sensitivity workflow.
+
+    The workflow also plots one example crop for each of the low, high, and intermediate shear
+    stress example datasets in `SUPP_FIG_PARAM_SWEEP`, whether or not they are in `datasets`. Each
+    example is the middle grid crop of the first selected frame, with the next-frame crop right
+    next to the unnoised crop, followed by the noised crops. Example crops are not encoded.
 
     ## Example usage
 
@@ -43,22 +46,21 @@ def main(
 
     ```bash
     uv run endopipe calculate-crop-noise-sensitivity --datasets DATASET_NAME \
-        --noise-percents 1 10 25 50 -g 1
+        --noise-percents 1 5 10 15 20 -g 1
     ```
 
     ## Workflow demo
 
     Running the workflow in demo mode (`-d` or `--demo-mode`) uses only the first dataset, one
-    position, and one timepoint.
+    position, and one timepoint, and plots only the first example dataset.
 
     Parameters
     ----------
     datasets
-        List of datasets or dataset collections to use. Defaults to the crop shift sensitivity
-        datasets (three used to fit the PCA and three held out).
+        List of datasets or dataset collections to use. Defaults to the DiffAE model training
+        datasets.
     noise_percents
-        Percents of crop pixels to replace with noise. Defaults to 1, 5, 10, and 20 to 50 in steps
-        of 10.
+        Percents of crop pixels to replace with noise. Defaults to 1, 5, 10, and 20.
     num_positions
         Number of positions to use per dataset.
     num_pcs
@@ -80,7 +82,7 @@ def main(
     from omegaconf import DictConfig
 
     from endo_pipeline.cli import DEMO_MODE, NUM_GPUS
-    from endo_pipeline.configs import get_datasets_in_collection, load_dataset_config
+    from endo_pipeline.configs import DatasetConfig, get_datasets_in_collection, load_dataset_config
     from endo_pipeline.io import get_output_path, load_dataframe, load_image, load_model
     from endo_pipeline.io.load_models import instantiate_model_target_class
     from endo_pipeline.library.analyze.pca import fit_pca
@@ -111,10 +113,11 @@ def main(
     from endo_pipeline.settings.column_names import ColumnName as Column
     from endo_pipeline.settings.column_names import ColumnNameTemplate as ColumnTemplate
     from endo_pipeline.settings.diffae_feature_dataframes import DIFFAE_FEATURE_COLUMN_NAMES
+    from endo_pipeline.settings.examples import SUPP_FIG_PARAM_SWEEP
     from endo_pipeline.settings.image_data import DIFFAE_ZARR_RESOLUTION_LEVEL, Z_SLICE_OFFSETS
     from endo_pipeline.settings.workflow_defaults import (
+        CROP_NOISE_DATASET_COLLECTION_NAME,
         CROP_NOISE_PERCENTS,
-        CROP_SHIFT_DATASETS,
         CROP_SHIFT_TIMEPOINT_QUANTILES,
         DEFAULT_MODEL_MANIFEST_NAME,
         DEFAULT_MODEL_RUN_NAME,
@@ -128,7 +131,8 @@ def main(
 
     output_path = get_output_path(__file__)
 
-    dataset_names = datasets or CROP_SHIFT_DATASETS
+    dataset_names = datasets or get_datasets_in_collection(CROP_NOISE_DATASET_COLLECTION_NAME)
+    example_dataset_names = SUPP_FIG_PARAM_SWEEP
     noise_percents = noise_percents or CROP_NOISE_PERCENTS
     model_manifest_name = model_manifest_name or DEFAULT_MODEL_MANIFEST_NAME
     run_name = run_name or DEFAULT_MODEL_RUN_NAME
@@ -139,6 +143,7 @@ def main(
 
     if DEMO_MODE:
         dataset_names = dataset_names[:1]
+        example_dataset_names = example_dataset_names[:1]
         num_positions = 1
         timepoint_quantiles = timepoint_quantiles[1:2]
         logger.warning(
@@ -173,10 +178,37 @@ def main(
         Column.DiffAEData.START_X,
     ]
 
+    def build_frame_crops(
+        dataset_config: DatasetConfig, crop_starts: pd.DataFrame, position: int, timepoint: int
+    ) -> tuple[np.ndarray, pd.DataFrame]:
+        """Load and preprocess a frame and the next frame, and build the noised crops."""
+
+        zarr_location = get_zarr_location_for_position(dataset_config, position)
+        z_planes = get_plane_indices(dataset_config, position, *Z_SLICE_OFFSETS)
+        images = [
+            transform_conditioning_image(
+                load_image(
+                    zarr_location,
+                    level=DIFFAE_ZARR_RESOLUTION_LEVEL,
+                    timepoints=t,
+                    squeeze=True,
+                    compute=True,
+                ),
+                z_planes,
+                model_config,
+            )
+            for t in (timepoint, timepoint + 1)
+        ]
+        frame_crop_starts = crop_starts.loc[
+            (crop_starts[Column.POSITION] == position)
+            & (crop_starts[Column.TIMEPOINT] == timepoint),
+            [Column.DiffAEData.START_Y, Column.DiffAEData.START_X],
+        ]
+        return build_noised_crops(
+            images[0], images[1], frame_crop_starts, crop_size, noise_percents, rng
+        )
+
     all_crop_pcs = []
-    example_crops = []
-    example_row_titles = []
-    example_column_titles: list[str] = []
     min_cosine_similarity = 1.0
 
     for dataset_name in dataset_names:
@@ -199,43 +231,13 @@ def main(
         selected = select_crop_shift_timepoints(
             filtered_dataframe, num_positions, timepoint_quantiles
         )
-        has_example = False
 
         for position, timepoints in selected.items():
-            zarr_location = get_zarr_location_for_position(dataset_config, position)
-            z_planes = get_plane_indices(dataset_config, position, *Z_SLICE_OFFSETS)
-
             for timepoint in timepoints:
-                images = [
-                    transform_conditioning_image(
-                        load_image(
-                            zarr_location,
-                            level=DIFFAE_ZARR_RESOLUTION_LEVEL,
-                            timepoints=t,
-                            squeeze=True,
-                            compute=True,
-                        ),
-                        z_planes,
-                        model_config,
-                    )
-                    for t in (timepoint, timepoint + 1)
-                ]
-                crop_starts = filtered_dataframe.loc[
-                    (filtered_dataframe[Column.POSITION] == position)
-                    & (filtered_dataframe[Column.TIMEPOINT] == timepoint),
-                    [Column.DiffAEData.START_Y, Column.DiffAEData.START_X],
-                ]
-                crops, crop_metadata = build_noised_crops(
-                    images[0], images[1], crop_starts, crop_size, noise_percents, rng
+                crops, crop_metadata = build_frame_crops(
+                    dataset_config, filtered_dataframe, position, timepoint
                 )
                 latents, pcs = encode_and_project_crops(model, pca, crops, num_pcs, NUM_GPUS)
-
-                # Keep one example crop from the first selected frame of each dataset
-                if not has_example:
-                    example, example_column_titles = get_example_crops(crops, crop_metadata)
-                    example_crops.append(example)
-                    example_row_titles.append(f"{dataset_name}\nP{position} T{timepoint}")
-                    has_example = True
 
                 identifiers = {
                     Column.DATASET: dataset_name,
@@ -282,9 +284,34 @@ def main(
     crop_deltas.to_parquet(output_path / "crop_noise_pcs.parquet")
     summary.to_csv(output_path / "crop_noise_summary.csv", index=False)
     plot_crop_noise_sensitivity(deltas, pc_columns, output_path)
-    plot_crop_noise_examples(
-        np.stack(example_crops), example_column_titles, example_row_titles, output_path
-    )
+
+    # Plot the middle grid crop of the first selected frame of each example dataset
+    example_crops = []
+    example_row_titles = []
+    example_column_titles: list[str] = []
+    for dataset_name in example_dataset_names:
+        if dataset_name not in filtered_manifest.locations:
+            logger.warning("Example dataset '%s' not found. Skipping.", dataset_name)
+            continue
+
+        filtered_location = get_dataframe_location_for_dataset(filtered_manifest, dataset_name)
+        filtered_dataframe = load_dataframe(filtered_location, delay=True)[key_columns].compute()
+        selected = select_crop_shift_timepoints(filtered_dataframe, 1, timepoint_quantiles[:1])
+        if not selected:
+            continue
+
+        position, (timepoint,) = next(iter(selected.items()))
+        crops, crop_metadata = build_frame_crops(
+            load_dataset_config(dataset_name), filtered_dataframe, position, timepoint
+        )
+        example, example_column_titles = get_example_crops(crops, crop_metadata)
+        example_crops.append(example)
+        example_row_titles.append(f"{dataset_name}\nP{position} T{timepoint}")
+
+    if example_crops:
+        plot_crop_noise_examples(
+            np.stack(example_crops), example_column_titles, example_row_titles, output_path
+        )
 
 
 if __name__ == "__main__":

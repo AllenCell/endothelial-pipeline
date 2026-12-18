@@ -284,5 +284,8 @@ CROP_SHIFT_DISTANCES: list[int] = [1, 2, 4, 8]
 CROP_SHIFT_TIMEPOINT_QUANTILES: tuple[float, ...] = (0.15, 0.5, 0.85)
 """Quantiles of each position's timepoint range used in the crop shift sensitivity analysis."""
 
-CROP_NOISE_PERCENTS: list[int] = [1, 5, 10, 20, 30, 40, 50]
+CROP_NOISE_PERCENTS: list[int] = [1, 5, 10, 20]
 """Default percents of crop pixels replaced with noise for the crop noise sensitivity analysis."""
+
+CROP_NOISE_DATASET_COLLECTION_NAME: str = "diffae_model_training"
+"""Default dataset collection for the crop noise sensitivity analysis (DiffAE training datasets)."""
