@@ -619,10 +619,10 @@ FLOW_SWITCH_MOVIE_EXAMPLES: list[ExampleImage] = [
         crop_y_start=0,  # res level 0
     ),
     ExampleImage(
-        dataset_name="20260323_20X",
+        dataset_name="20260318_20X",
         description="flow switch from 21 to 6 dyn/cm2",
         position=0,
-        timepoint=276,  # first timepoint after flow switch
+        timepoint=268,  # first timepoint after flow switch
         crop_x_start=0,  # res level 0
         crop_y_start=0,  # res level 0
     ),
