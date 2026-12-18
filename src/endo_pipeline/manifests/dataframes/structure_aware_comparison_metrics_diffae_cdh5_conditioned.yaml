@@ -43,6 +43,6 @@ columns:
   scrambled_latent_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from scrambled latent vector
 locations:
   latent_512:
-    fmsid: 478d96db24bd4757b6e7e3e8ff08b2a4
+    fmsid: e380fe4100f14baf90cafa5b73e876d5
     path: null
     s3uri: null
