@@ -1,11 +1,11 @@
 def main():
     """
-    Create a BFF-compatible CSV for releasing manifests with metadata.
+    Create a BFF-compatible JSON for releasing manifests with metadata.
 
     #internal
 
     This workflow iterates through all image, dataframe, and model manifests
-    to build a BFF-compatible CSV containing metadata based on manifest type.
+    to build a BFF-compatible JSON containing metadata based on manifest type.
 
     ## Example usage
 
@@ -26,9 +26,8 @@ def main():
       `dataset_release` collection or be a "model training" manifest
     """
 
+    import json
     import logging
-
-    import pandas as pd
 
     from endo_pipeline.configs import get_datasets_in_collection, load_dataset_config
     from endo_pipeline.io import get_output_path
@@ -106,7 +105,6 @@ def main():
 
             metadata.extend(build_model_manifest_release_metadata(manifest, location_key))
 
-    metadata_df = pd.DataFrame(metadata)
-    output_file = output_path / "release_metadata.csv"
-    metadata_df.to_csv(output_file, index=False)
-    print(f"\nRelease metadata CSV saved to: {output_file}\n")
+    output_file = output_path / "release_metadata.json"
+    output_file.write_text(json.dumps(metadata, indent=2))
+    print(f"\nRelease metadata JSON saved to: {output_file}\n")
