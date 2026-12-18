@@ -222,19 +222,54 @@ def build_shifted_crops(
     metadata = crop_starts.loc[fits, [Column.DiffAEData.START_Y, Column.DiffAEData.START_X]].merge(
         get_crop_offsets(shift_distances, crop_size), how="cross"
     )
-    y = metadata[Column.DiffAEData.START_Y] + metadata["offset_y"]
-    x = metadata[Column.DiffAEData.START_X] + metadata["offset_x"]
+    crops = extract_crops(
+        np.stack([image, next_image]),
+        metadata["frame"].to_numpy(),
+        (metadata[Column.DiffAEData.START_Y] + metadata["offset_y"]).to_numpy(),
+        (metadata[Column.DiffAEData.START_X] + metadata["offset_x"]).to_numpy(),
+        crop_size,
+    )
+
+    return crops, metadata.drop(columns=["offset_y", "offset_x", "frame"])
+
+
+def extract_crops(
+    frames: np.ndarray,
+    frame_index: np.ndarray,
+    start_y: np.ndarray,
+    start_x: np.ndarray,
+    crop_size: int,
+) -> np.ndarray:
+    """
+    Extract square crops from a stack of frames.
+
+    Parameters
+    ----------
+    frames
+        Stacked images with shape (frame, channel, y, x).
+    frame_index
+        Frame index of each crop.
+    start_y
+        Start y coordinate of each crop.
+    start_x
+        Start x coordinate of each crop.
+    crop_size
+        Crop width and height in pixels.
+
+    Returns
+    -------
+    :
+        Stacked crops with shape (crop, channel, y, x).
+    """
 
     # View of every crop_size x crop_size window, indexed by (frame, channel, y, x).
     # The numpy stub only allows a single axis, but a tuple works at runtime.
     windows = sliding_window_view(
-        np.stack([image, next_image]),
+        frames,
         (crop_size, crop_size),
         axis=(-2, -1),  # type: ignore[call-overload]
     )
-    crops = windows[metadata["frame"], :, y, x]
-
-    return crops, metadata.drop(columns=["offset_y", "offset_x", "frame"])
+    return windows[frame_index, :, start_y, start_x]
 
 
 def encode_and_project_crops(
@@ -334,6 +369,49 @@ def get_crop_condition_label(kind: str, shift: int) -> str:
     raise ValueError(f"No condition label for crop kind '{kind}'")
 
 
+def calculate_pc_deltas(
+    crop_pcs: pd.DataFrame,
+    pc_columns: list[str],
+    pc_sds: np.ndarray,
+    reference_kind: str = CROP_KIND_BASE,
+) -> pd.DataFrame:
+    """
+    Calculate the change in each PC between every crop and the reference crop of its grid crop.
+
+    Changes are given as a percent of the PC standard deviation.
+
+    Parameters
+    ----------
+    crop_pcs
+        Crop metadata and PC values for all crops, including the reference crops.
+    pc_columns
+        PC column names.
+    pc_sds
+        Standard deviation of each PC over the PCA fit data, in the same order as `pc_columns`.
+    reference_kind
+        Crop kind to compare every other crop to.
+
+    Returns
+    -------
+    :
+        One row per non-reference crop with its PC changes.
+    """
+
+    is_reference = crop_pcs["kind"] == reference_kind
+    reference = crop_pcs.loc[is_reference, [*CROP_KEY_COLUMNS, *pc_columns]]
+    deltas = crop_pcs[~is_reference].merge(
+        reference, on=CROP_KEY_COLUMNS, how="left", suffixes=("", "_reference")
+    )
+
+    reference_columns = [f"{pc}_reference" for pc in pc_columns]
+    pct_sd = (
+        100 * np.abs(deltas[pc_columns].to_numpy() - deltas[reference_columns].to_numpy()) / pc_sds
+    )
+    deltas[[f"pct_sd_{pc}" for pc in pc_columns]] = pct_sd
+
+    return deltas.drop(columns=reference_columns)
+
+
 def calculate_crop_shift_deltas(
     crop_pcs: pd.DataFrame, pc_columns: list[str], pc_sds: np.ndarray
 ) -> pd.DataFrame:
@@ -357,20 +435,13 @@ def calculate_crop_shift_deltas(
         One row per non-base crop with its condition label and PC changes.
     """
 
-    is_base = crop_pcs["kind"] == CROP_KIND_BASE
-    base = crop_pcs.loc[is_base, [*CROP_KEY_COLUMNS, *pc_columns]]
-    deltas = crop_pcs[~is_base].merge(base, on=CROP_KEY_COLUMNS, how="left", suffixes=("", "_base"))
-
-    base_columns = [f"{pc}_base" for pc in pc_columns]
-    pct_sd = 100 * np.abs(deltas[pc_columns].to_numpy() - deltas[base_columns].to_numpy()) / pc_sds
-    deltas[[f"pct_sd_{pc}" for pc in pc_columns]] = pct_sd
-
+    deltas = calculate_pc_deltas(crop_pcs, pc_columns, pc_sds)
     deltas["condition"] = [
         get_crop_condition_label(kind, shift)
         for kind, shift in zip(deltas["kind"], deltas["shift"], strict=True)
     ]
 
-    return deltas.drop(columns=base_columns)
+    return deltas
 
 
 def summarize_crop_shift_deltas(deltas: pd.DataFrame, pc_columns: list[str]) -> pd.DataFrame:
