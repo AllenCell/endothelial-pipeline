@@ -21,13 +21,13 @@ from endo_pipeline.library.analyze.dataframe_validation import check_required_co
 from endo_pipeline.library.analyze.lib_init_density_vs_flow import vector_mean_angle_and_mag
 from endo_pipeline.library.model.eval_model import add_diffae_model_eval_crop_columns
 from endo_pipeline.library.process.general_image_preprocessing import sequence_to_scalar
-from endo_pipeline.manifests import get_image_location_for_dataset, load_image_manifest
-from endo_pipeline.settings.column_names import ColumnName as Column
-from endo_pipeline.settings.image_data import (
-    DIMENSION_ORDER,
-    IMG_SHAPE_RESOLUTION_0_3i_X,
-    IMG_SHAPE_RESOLUTION_0_3i_Y,
+from endo_pipeline.manifests import (
+    get_image_location_for_dataset,
+    get_zarr_location_for_position,
+    load_image_manifest,
 )
+from endo_pipeline.settings.column_names import ColumnName as Column
+from endo_pipeline.settings.image_data import DIMENSION_ORDER
 
 logger = logging.getLogger(__name__)
 
@@ -476,9 +476,20 @@ def calculate_derived_data_dynamics_independent(
         lambda x: len(x)
     )
 
-    # add the image size and channel indices to the data table
-    big_table[Column.IMAGE_SIZE_X] = IMG_SHAPE_RESOLUTION_0_3i_X
-    big_table[Column.IMAGE_SIZE_Y] = IMG_SHAPE_RESOLUTION_0_3i_Y
+    # add the image size and channel indices to the data table. Image size is
+    # read from each position's raw zarr (resolution level 0) because the FOV
+    # is not fixed: datasets collected after the 3i microscope was reassembled
+    # have slightly smaller images.
+    image_sizes = {}
+    for position in big_table[Column.POSITION].unique():
+        image = load_image(get_zarr_location_for_position(data_config, position), read=False)
+        image_sizes[position] = (image.dims.X, image.dims.Y)
+    big_table[Column.IMAGE_SIZE_X] = big_table[Column.POSITION].map(
+        lambda position: image_sizes[position][0]
+    )
+    big_table[Column.IMAGE_SIZE_Y] = big_table[Column.POSITION].map(
+        lambda position: image_sizes[position][1]
+    )
     big_table[Column.CDH5_CHANNEL_INDEX_ZARR] = data_config.zarr_channel_indices.channel_488
     big_table[Column.BF_CHANNEL_INDEX_ZARR] = data_config.zarr_channel_indices.brightfield
 

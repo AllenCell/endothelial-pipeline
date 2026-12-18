@@ -3,24 +3,24 @@ from endo_pipeline.cli import UniqueStrList
 
 def main(include_panels: UniqueStrList | None = None) -> None:
     """
-    **Supplemental Figure**. Sensitivity of results to steady state annotation window
+    **Supplemental Figure 8**. Sensitivity of results to steady state annotation window
 
     #supp-figure #preprocessing
 
     | Panel | Description                                                                        | Notes                |
     | ----- | ---------------------------------------------------------------------------------- | -------------------- |
     | A     | Schematic of steady state window sweep                                             | _generated manually_ |
-    | B     | Steady state sweep for representative low shear stress dataset                     |                      |
-    | C     | Steady state sweep for representative 12 dyn/cm2 shear stress dataset (bistable)   |                      |
-    | D     | Steady state sweep for representative 12 dyn/cm2 shear stress dataset (monostable) |                      |
-    | E     | Steady state sweep for representative high shear stress dataset                    |                      |
+    | B     | Steady state sweep for representative 6 dyn/cm² shear stress dataset               |                      |
+    | C     | Steady state sweep for representative 12 dyn/cm² shear stress dataset (bistable)   |                      |
+    | D     | Steady state sweep for representative 12 dyn/cm² shear stress dataset (monostable) |                      |
+    | E     | Steady state sweep for representative 21 dyn/cm² shear stress dataset              |                      |
 
     ## Example usage
 
     To run the figure workflow:
 
     ```bash
-    uv run endopipe supp-figure-steady-state
+    uv run endopipe supp-figure-8-steady-state
     ```
 
     ## Figure panels
@@ -182,7 +182,7 @@ def main(include_panels: UniqueStrList | None = None) -> None:
 
     build_figure_from_panels(
         panels,
-        output_path / "supp_figure_steady_state.svg",
+        output_path / "supp_figure_8_steady_state.svg",
         width=MAX_FIGURE_WIDTH,
         height=6.5,
     )

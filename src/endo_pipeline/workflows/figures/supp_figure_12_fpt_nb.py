@@ -1,5 +1,5 @@
 """
-**Supplemental Figure 9**. Grid-based dynamics capture behavior of features from
+**Supplemental Figure 12**. Grid-based dynamics capture behavior of features from
 cell-centered patches across timescales
 
 #supp-figure #first-passage-time #cell-centered #grid-based
@@ -18,7 +18,7 @@ cell-centered patches across timescales
 To run the figure workflow:
 
 ```bash
-uv run endopipe supp-figure-9-fpt
+uv run endopipe supp-figure-12-fpt
 ```
 
 ## Figure panels
@@ -52,7 +52,7 @@ from endo_pipeline.settings.summary_plot import SUMMARY_PLOT_DATASETS
 
 plt.style.use("endo_pipeline.figure")
 
-output_path = get_output_path("supp_figure_9_fpt")
+output_path = get_output_path("supp_figure_12_fpt")
 
 low_flow_dataset = FPT_FIG_EXAMPLES["low_flow"]
 high_flow_dataset = FPT_FIG_EXAMPLES["high_flow"]
@@ -231,7 +231,7 @@ panels = [
 
 build_figure_from_panels(
     figure_panels=panels,
-    output_path=output_path / "supp_figure_9_fpt.svg",
+    output_path=output_path / "supp_figure_12_fpt.svg",
     width=min(fig_width, MAX_FIGURE_WIDTH),
     height=min(fig_height, MAX_FIGURE_HEIGHT),
 )

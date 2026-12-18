@@ -3,7 +3,7 @@ from endo_pipeline.cli import UniqueStrList
 
 def main(include_panels: UniqueStrList | None = None) -> None:
     """
-    **Supplemental Figure**. Analysis of the flow switch experiments
+    **Supplemental Figure 14**. Analysis of the flow switch experiments
 
     #main-figure #perturbation
 

@@ -10,18 +10,37 @@ columns:
   example_key: Key representing example image dataset name, position, timepoint, and crop start
   random_seed: Random number generator seed
   example_group: Name of group of model comparison example images
+  self_correlations: Pearson correlation between input image and itself
+  self_ssim: Structural Similarity Index (SSIM) between input image and itself
+  self_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and itself
+  self_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and itself
+  self_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and itself
   baseline_correlations: Pearson correlation between ground truth and next timepoint
   baseline_ssim: Structural Similarity Index (SSIM) between ground truth and next timepoint
   baseline_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between ground truth and next timepoint
+  baseline_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and next timepoint
+  baseline_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and next timepoint
   denoised_correlations: Pearson correlation between input and denoised image
   denoised_ssim: Structural Similarity Index (SSIM) between input and denoised image
   denoised_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image
+  denoised_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and denoised image
+  denoised_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and denoised image
+  scrambled_image_correlations: Pearson correlation between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_ssim: Structural Similarity Index (SSIM) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from latent vector of scrambled pixels
+  scrambled_latent_correlations: Pearson correlation between input image and image denoised from scrambled latent vector
+  scrambled_latent_ssim: Structural Similarity Index (SSIM) between input image and image denoised from scrambled latent vector
+  scrambled_latent_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and image denoised from scrambled latent vector
+  scrambled_latent_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and image denoised from scrambled latent vector
+  scrambled_latent_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from scrambled latent vector
 locations:
   latent_512:
-    fmsid: 843045a09ded49e6842cd41a5d16d35f
+    fmsid: 321a84751b194a89a10d7e86719536ab
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_cdh5_conditioned/latent_512.parquet
   latent_1024:
-    fmsid: 7900f6511abc464bbd357de8e1a3e569
+    fmsid: 80f206f52eb346fea693ea813230a8e1
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_cdh5_conditioned/latent_1024.parquet

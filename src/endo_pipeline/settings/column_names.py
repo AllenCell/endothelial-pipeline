@@ -52,6 +52,9 @@ class ColumnName:
     SHEAR_STRESS_REGIME = "shear_stress_regime"
     """Experimentalist categorization of the shear stress response."""
 
+    SHEAR_REPLICATE_NAME = "shear_replicate_name"
+    """Dataset label combining shear stress bin and replicate number (e.g. "12 replicate 5")."""
+
     CDH5_CHANNEL_INDEX_ZARR = "cdh5_channel_index_in_zarr"
     """Index of the CDH5 channel in the Zarr file."""
 
@@ -727,6 +730,45 @@ class ColumnName:
     MODEL_COMPARISON_LPIPS = "denoised_lpips"
     """Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image."""
 
+    class ModelComparisonType(StrEnum):
+        """Comparison types (column name prefixes) used in structure-aware model comparison."""
+
+        SELF = "self"
+        """Comparison between input and itself."""
+
+        BASELINE = "baseline"
+        """Comparison between ground truth and next timepoint."""
+
+        DENOISED = "denoised"
+        """Comparison between input and denoised image."""
+
+        SCRAMBLED_IMAGE = "scrambled_image"
+        """Comparison between input and scrambled image."""
+
+        SCRAMBLED_LATENT = "scrambled_latent"
+        """Comparison between input and image denoised from scrambled latent representation."""
+
+    class ModelComparisonMetric(StrEnum):
+        """Metrics (column name suffixes) used in structure-aware model comparison."""
+
+        CORRELATION = "correlations"
+        """Pearson correlation between two images."""
+
+        SSIM = "ssim"
+        """Structural Similarity Index (SSIM) between two images."""
+
+        LPIPS = "lpips"
+        """Learned Perceptual Image Patch Similarity (LPIPS) between two images."""
+
+        MEAN_ORIENTATION_DIFFERENCE = "mean_orientation_difference"
+        """Mean orientation difference between segmentations of two images."""
+
+        MEAN_RELATIVE_ASPECT_RATIO = "mean_relative_aspect_ratio"
+        """Mean aspect ratio of segmentations of second image relative to first image."""
+
+        LOG2_FOLD_CHANGE_MEAN_ASPECT_RATIO = "log2_fold_change_mean_aspect_ratio"
+        """Log2 fold change in mean cell aspect ratio."""
+
 
 class ColumnNameTemplate(StrEnum):
     """Dataframe column name templates."""
@@ -880,6 +922,12 @@ class ColumnNameTemplate(StrEnum):
     radius of a stable fixed point for %s patches.
     """
 
+    # Column name is filled with a comparison type (ColumnName.ModelComparisonType) and a metric
+    # (ColumnName.ModelComparisonMetric); the description is filled with readable labels for the
+    # metric and the image compared to the input image
+    MODEL_COMPARISON_METRIC = "%s_%s"
+    """Column name template: %s between input image and %s."""
+
 
 ColumnNameType = (
     str
@@ -892,5 +940,7 @@ ColumnNameType = (
     | ColumnName.OpticalFlow
     | ColumnName.VectorField
     | ColumnName.AutoCorrelation
+    | ColumnName.ModelComparisonType
+    | ColumnName.ModelComparisonMetric
 )
 """Type hint for all column name enums."""

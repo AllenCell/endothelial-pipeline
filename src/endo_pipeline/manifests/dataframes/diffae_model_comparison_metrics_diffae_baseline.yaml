@@ -10,42 +10,61 @@ columns:
   example_key: Key representing example image dataset name, position, timepoint, and crop start
   random_seed: Random number generator seed
   example_group: Name of group of model comparison example images
+  self_correlations: Pearson correlation between input image and itself
+  self_ssim: Structural Similarity Index (SSIM) between input image and itself
+  self_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and itself
+  self_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and itself
+  self_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and itself
   baseline_correlations: Pearson correlation between ground truth and next timepoint
   baseline_ssim: Structural Similarity Index (SSIM) between ground truth and next timepoint
   baseline_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between ground truth and next timepoint
+  baseline_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and next timepoint
+  baseline_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and next timepoint
   denoised_correlations: Pearson correlation between input and denoised image
   denoised_ssim: Structural Similarity Index (SSIM) between input and denoised image
   denoised_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image
+  denoised_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and denoised image
+  denoised_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and denoised image
+  scrambled_image_correlations: Pearson correlation between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_ssim: Structural Similarity Index (SSIM) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and image denoised from latent vector of scrambled pixels
+  scrambled_image_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from latent vector of scrambled pixels
+  scrambled_latent_correlations: Pearson correlation between input image and image denoised from scrambled latent vector
+  scrambled_latent_ssim: Structural Similarity Index (SSIM) between input image and image denoised from scrambled latent vector
+  scrambled_latent_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input image and image denoised from scrambled latent vector
+  scrambled_latent_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and image denoised from scrambled latent vector
+  scrambled_latent_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and image denoised from scrambled latent vector
 locations:
   latent_8:
-    fmsid: 0d17fa7cbe5c4f318a4428d17684477d
+    fmsid: e240fcd408e4460088cfbdc28f85aceb
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_8.parquet
+    s3uri: null
   latent_16:
-    fmsid: b3562a96a83c478a8807345c2853c781
+    fmsid: ced00e11433f47bebecd62531ae9baec
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_16.parquet
+    s3uri: null
   latent_32:
-    fmsid: 0a78652fed34468ca3aafba97b740c7f
+    fmsid: f67f3925c14d417c95c7b654bdcb2e80
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_32.parquet
+    s3uri: null
   latent_64:
-    fmsid: d987cef80fc040c9a1c0f546317339ab
+    fmsid: b32d1d09175c4c0b82d62b7b96bd4605
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_64.parquet
+    s3uri: null
   latent_128:
-    fmsid: 57e149b1c364406da36be41dda9412eb
+    fmsid: 3774acbb6784489c801390427bd17659
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_128.parquet
+    s3uri: null
   latent_256:
-    fmsid: 56e03a4d253b419f9c2b2a8830a4b75e
+    fmsid: ee8248802923467e86b7528643da8fab
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_256.parquet
+    s3uri: null
   latent_512:
-    fmsid: ff359504121f4baf9aa9f3d39e2d2bdb
+    fmsid: c13610032e58494f9b65f3c9f044ebd5
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_512.parquet
+    s3uri: null
   latent_1024:
-    fmsid: 72f8f36976e6411690a4651afe19537a
+    fmsid: e45aefdd91fe450b9f49f7db303afbfd
     path: null
-    s3uri: s3://allencell/aics/endo_cell_state_dynamics/diffae_model_comparison_metrics_diffae_baseline/latent_1024.parquet
+    s3uri: null

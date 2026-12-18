@@ -331,3 +331,27 @@ locations:
     fmsid: a2c4b6e4373547138b62023572aeb114
     path: null
     s3uri: s3://allencell/aics/endo_cell_state_dynamics/cell_centered_features_filtered/20260304_56c81f459d8e46eabd74cc2147b85f49.parquet
+  20250224_20X:
+    fmsid: 0bf0f94acf6c4652bfec20a6de022c9b
+    path: null
+    s3uri: null
+  20260316_20X:
+    fmsid: d2367a75d54c4cbebd366a5dda85189e
+    path: null
+    s3uri: null
+  20260318_20X:
+    fmsid: a7aa0b481e0c41baa1544d715c69cf7f
+    path: null
+    s3uri: null
+  20260323_20X:
+    fmsid: 91621188a9334e689a368ef800bccf4a
+    path: null
+    s3uri: null
+  20261021_20X:
+    fmsid: 265a10a8ec3146988de547d2f30e2997
+    path: null
+    s3uri: null
+  20261028_20X:
+    fmsid: 05d6d7e2e7864bb495f0eb82d8a50d1a
+    path: null
+    s3uri: null
