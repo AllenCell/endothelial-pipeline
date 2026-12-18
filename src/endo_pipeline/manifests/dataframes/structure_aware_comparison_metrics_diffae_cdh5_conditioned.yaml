@@ -23,9 +23,9 @@ columns:
   self_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and itself
   baseline_correlations: Pearson correlation between ground truth and next timepoint
   baseline_ssim: Structural Similarity Index (SSIM) between ground truth and next timepoint
+  baseline_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between ground truth and next timepoint
   baseline_mean_orientation_difference: Mean cell orientation difference (degrees) between input image and next timepoint
   baseline_mean_relative_aspect_ratio: Mean relative cell aspect ratio between input image and next timepoint
-  baseline_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between ground truth and next timepoint
   denoised_correlations: Pearson correlation between input and denoised image
   denoised_ssim: Structural Similarity Index (SSIM) between input and denoised image
   denoised_lpips: Learned Perceptual Image Patch Similarity (LPIPS) between input and denoised image
