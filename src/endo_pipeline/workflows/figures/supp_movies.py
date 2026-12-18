@@ -35,7 +35,7 @@ def main(include_movies: UniqueIntList | None = None) -> None:
     | 23    | Sorting control replicate FOV (1000 x 1000 px)                        | _fov_      |
     | 24    | Exon3Del replicate stitched across all positions                      | _stitched_ |
     | 25    | Exon3Del replicate FOV (1000 x 1000 px)                               | _fov_      |
-    | 26    | Exon3Del replicate FOV (256 x 256 px)                                 | _inset_    |
+    | 26    | Exon3Del replicate inset (256 x 256 px)                               | _inset_    |
 
     ## Example usage
 
@@ -70,7 +70,7 @@ def main(include_movies: UniqueIntList | None = None) -> None:
     - _stitched_ = all positions stitched together for EGFP and BF std dev
       channels, filtered to steady-state timepoints
     - _fov_ = FOV of position for EGFP, BF, and BF std dev channels, cropped to
-      match figure, filtered to steady-state timepoints
+      1000 x 1000 px from the figure crop origin, filtered to steady-state timepoints
     - _inset_ = inset of position for EGFP, BF, and BF std dev channels, cropped
       to match figure
     - _merge_ = EGFP and BF channels along with merged EGFP+BF
